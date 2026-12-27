@@ -140,6 +140,7 @@ body.hqApp{padding-left:var(--rail);overscroll-behavior:none;background:radial-g
 .deck #retrySong{margin-top:12px}.desk .deck #startHint{font-size:.92em;margin-top:8px}
 @media(max-height:800px){#modal:has(#pairKeys){gap:7px;padding:14px 20px}#pairKeys button{min-height:46px;padding:5px 10px}#pairInfo,#pairGuide{margin:0;font-size:16px}#modal #connect,#modal #localScreen{min-height:46px;padding:8px}}
 @media(max-height:590px) and (min-width:650px){#modal:has(#pairKeys){display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}#modal:has(#pairKeys) .top{grid-column:span 2}#pairKeys{grid-column:2;grid-row:2/7}}
+#localPad{border:0;width:100%;height:min(580px,72vh);height:min(580px,72dvh);border-radius:14px;background:#1c1929}
 </style></head>
 <body>
 <div id="localDock" hidden></div>
@@ -1716,7 +1717,7 @@ function draw(){
  (l.q.length<2?'<div class="blank">'+ico('mic')+'<h3>The next spot is open</h3><p>Add a singer to keep the music going.</p></div>':l.q.slice(1).map((t,j)=>'<div class="line"><span class="num">'+two(j+1)+'</span><div class="grow"><strong>'+escapeText(t.singer)+'</strong><span class="sub">'+escapeText(t.title)+'</span></div>'+(!t.id?button('pick'+j,'Pick video','ghost'):'')+button('edit'+j,'','','more','aria-label="Manage song '+(j+1)+'"')+'</div>').join(''))+
  '<div class="flex wrap">'+button('more','Add singer','grow ghost','plus')+''+button('listen','Preview songs','ghost grow','music')+'</div>'+ (l.q.length?button('clearList','Clear queue','full ghost'):'')+'</section></div></div><div class="foot"><span class="sub" id="storageLabel">'+(bridge?'HQ connected · Main queue on USB':'Queue saved in this browser')+'</span>'+button('exitHost',bridge?'Return to HQ':'End session','ghost')+'</div>';
  bindRail();bindTransport();click('listen',()=>choose(-1,'Preview'));
- click('ytAccount',()=>ytAccount());click('requests',requestPanel);click('changeSide',()=>watchPanel());click('watchMenu',watchMenu);click('openProvider',openProvider);click('watchPair',()=>pairPanel(1-desk.lead));
+ click('ytAccount',()=>ytAccount());click('requests',requestPanel);click('changeSide',()=>watchPanel());click('watchMenu',watchMenu);click('openProvider',openProvider);click('watchRemote',()=>tvPad(1-desk.lead));click('watchPair',()=>pairPanel(1-desk.lead));
  click('clearList',()=>ask('Clear this queue?','This stops the current song. Saved picks and the other queue stay available.','Clear this queue',()=>{l.q=[];l.history=[];touch(l,false);commit()}));
  click('play',playPause);click('prev',()=>{l.q.unshift(l.history.shift());touch(l);commit()});
  click('next',()=>{advance(l);commit()});click('auto',()=>{l.auto=!l.auto;commit()});
@@ -2233,7 +2234,7 @@ function watchSummary(){
  const i=1-desk.lead,p=serviceBy(desk.watch.service);
  return '<section class="card watchCard"><div class="spread"><small class="mint">'+tvNames[i]+' · Entertainment</small>'+button('changeSide','Swap TVs','ghost tune','swap')+'</div>'+
  '<h2>'+escapeText(desk.watch.title)+'</h2><p class="sub" id="watchState">'+escapeText(providerName(p)+' · '+(clients[i]?'Waiting for TV':'Pair to send a pick'))+'</p>'+
- (clients[i]&&!clients[i].panel?button('openProvider','Open '+providerName(p)+' on '+tvNames[i]+' TV','full', 'play','disabled'):'')+'<div class="flex wrap">'+button('watchMenu','Choose what to watch','grow accent','tv')+button('watchPair',clients[i]?'TV options':'Pair '+tvNames[i],'ghost')+'</div></section>'
+ (bridge?button('watchRemote','TV remote · OS 2.3','full','tv'):'')+(clients[i]&&!clients[i].panel?button('openProvider','Open '+providerName(p)+' on '+tvNames[i]+' TV','full', 'play','disabled'):'')+'<div class="flex wrap">'+button('watchMenu','Choose what to watch','grow accent','tv')+button('watchPair',clients[i]?'TV options':'Pair '+tvNames[i],'ghost')+'</div></section>'
 }
 function displayWatchStatus(){
  if(desk.mode!=='watch')return;
@@ -2516,10 +2517,26 @@ function bindRail(){
  click('roomsPane',()=>{
   modal('Screens','<p>Choose a screen to pair, refresh or disconnect. You can also play on this device inside HQ.</p>'+
    [0,1].map(i=>button('room'+i,tvNames[i]+' TV · '+(clients[i]?.panel?'On this device':clients[i]?.open?'Connected':'Pair screen'),'','tv')).join('')+
-   button('pickSides','Karaoke + entertainment','accent','swap')+button('guideHQ','TV setup','ghost'));
-  [0,1].forEach(i=>click('room'+i,()=>pairPanel(i)));click('pickSides',()=>watchPanel());click('guideHQ',tvHelp)
+   (bridge?button('tvPad','TV remote · OS 2.3','ghost','tv'):'')+button('pickSides','Karaoke + entertainment','accent','swap')+button('guideHQ','TV setup','ghost'));
+  [0,1].forEach(i=>click('room'+i,()=>pairPanel(i)));click('tvPad',()=>tvPad(currentTV()));click('pickSides',()=>watchPanel());click('guideHQ',tvHelp)
  });
  click('fillScreen',goFull);click('sleepHQ',restHost)
+}
+// Only the USB dashboard can activate this optional local panel. No room commands,
+// addresses, PINs or credentials pass through the party protocol or the public page.
+function tvPad(i){
+ if(!bridge)return;
+ const origin='http://127.0.0.1:18797';
+ modal('TV remote','<p id="padState" role="status">Opening local TV controls…</p><iframe hidden id="localPad" title="On-device TV remote" referrerpolicy="no-referrer"></iframe>');
+ const el=$('localPad'),info=$('padState');
+ const timeout=setTimeout(()=>{info.textContent='This Surface needs the FIERCE OS 2.3 system service. The karaoke controls work independently. Check the system version in Update center.'},5000);
+ function loaded(e){
+  if(e.origin!==origin||e.source!==el.contentWindow||e.data!=='fierce-pad-v1')return;
+  clearTimeout(timeout);info.hidden=true;el.hidden=false
+ }
+ window.addEventListener('message',loaded);
+ modalCleanup=()=>{clearTimeout(timeout);window.removeEventListener('message',loaded)};
+ el.src=origin+'/pad#'+(i?'outside':'inside')
 }
 let restFull=false;
 function restHost(){
@@ -2880,7 +2897,7 @@ function acceptScreen(i,c,close=true){
 function reconnectScreen(i,delay=1000,attempt=0){
  clearTimeout(retryLinks[i]);retryLinks[i]=null;
  const t=ticket(hostSlot(i));
- if(!t||t.side!==i||clients[i]||attempt>9)return;
+ if(!t||t.side!==i||clients[i])return;
  retryLinks[i]=setTimeout(async()=>{
   retryLinks[i]=null;
   const valid=()=>ticket(hostSlot(i))?.secret===t.secret&&!clients[i];
@@ -2891,7 +2908,7 @@ function reconnectScreen(i,delay=1000,attempt=0){
    if(closed)return;closed=true;
    if(c&&clients[i]===c){lostTV(i);return}
    try{p?.destroy()}catch{}
-   if(valid())reconnectScreen(i,Math.min(12000,2000+attempt*1500),attempt+1)
+   if(valid())reconnectScreen(i,Math.min(75000,2000+attempt*1500),attempt+1)
   }
   try{
    await peerLibrary();if(!valid())return;
@@ -2923,12 +2940,15 @@ function reconnectScreen(i,delay=1000,attempt=0){
 }
 function lostTV(i){
  drop(i,true);draw();reconnectScreen(i);
- toast(tvNames[i]+' TV disconnected. '+(ticket(hostSlot(i))?'Trying to reconnect…':'Open Screens to pair again.'))
+ toast(tvNames[i]+' TV disconnected. '+(ticket(hostSlot(i))?'Waiting to reconnect…':'Open Screens to pair again.'))
 }
 function connectScreen(i){
  let entry='',phase='address',address='',active=null;
  const keys=[1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'];
- modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">Open <b>'+escapeText(quickURL(i))+'</b> on the '+tvNames[i]+' TV. Enter the eight digits shown there.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play'));
+ modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">Open <b>'+escapeText(quickURL(i))+'</b> on the '+tvNames[i]+' TV. Enter the eight digits shown there.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play')+
+ (ticket(hostSlot(i))?button('retryPair','Reconnect previous TV','ghost')+button('forgetPair','Forget previous TV','ghost danger'):''));
+ click('retryPair',()=>{closeModal();reconnectScreen(i,10)});
+ click('forgetPair',()=>{remember(hostSlot(i),null);clearTimeout(retryLinks[i]);closeModal();toast('Saved screen forgotten')});
  const b=$('connect'),local=$('localScreen');
  const valid=()=>b.isConnected&&!clients[i];
  modalCleanup=()=>{if(active&&pendingPair===active){pendingPair=null;active.close()}};
