@@ -2430,7 +2430,7 @@ function watchBoard(f,previous){
  const link=escapeText(launchURL(f.show));
  root.innerHTML='<header>'+brand()+'<span class="label mint">'+tvNames[f.screen]+' TV · Entertainment</span></header>'+
  '<section class="welcome watchHero" style="--tone:'+p.tone+'"><div class="stadium" aria-hidden="true">'+ico('tv')+'</div><div class="copy"><div class="label">Host pick &nbsp; / &nbsp; '+escapeText(name)+'</div><h1>'+escapeText(f.show.title)+'</h1>'+
- '<p id="launchNote">My Space opens the installed '+escapeText(name)+' app when available. Use the HQ remote to choose your program.</p>'+
+ '<p id="launchNote">FIERCE TV opens the installed '+escapeText(name)+' app when available. Use the HQ remote to choose your program.</p>'+
  (window.parent&&window.parent!==window?button('launchService','Show phone QR','white','tv'):'<a id="launchService" class="white" rel="noopener noreferrer" target="_blank" href="'+link+'">'+ico('play')+'Open '+escapeText(name)+'</a>')+'</div></section>'+
  '<div class="foot"><span>Karaoke continues on the '+tvNames[1-f.screen].toLowerCase()+' TV. Reconnect here if the TV suspends this page.</span>'+button('leave','Disconnect','ghost')+'</div>';
  click('launchService',()=>{if(window.parent&&window.parent!==window)return companionPage(name,launchURL(f.show));$('launchService').dataset.opened='1';send(channel,{type:'watchStatus',opened:true});txt('launchNote','If nothing opens, use Home on the remote and choose '+name+'. Return to FIERCE TV for the next pick.')});
@@ -2797,18 +2797,18 @@ const tvStartNames=['inside','outside'];
 const preferredScreen=tvStartNames.indexOf(location.hash.slice(1));
 const quickURL=i=>TVLINK+'#'+tvStartNames[i];
 function launcherHint(i){
- return i===0?'Use the TCL build of My Space TV in the living room. TV Bro also works with this address.':'Use the Insignia build of My Space TV outside. Silk also works with this address.'
+ return i===0?'Open FIERCE TV on the TCL and choose Inside. TV Bro also works with this address.':'Open FIERCE TV on the Insignia and choose Outside. Silk also works with this address.'
 }
 function launchGuide(back){
- modal('My Space TV','<p>Choose <b>FIERCE TV</b> in the first spot on the My Space home screen. Each TV opens its own room. Older versions can still open the links below in a TV browser.</p>'+
+ modal('Homestead','<p>After installing FIERCE TV, highlight its tile in Homestead. Press Menu or hold Select and choose Pin to front. Open the tile and select the room once. To change rooms later, press Back at the pairing screen.</p>'+
  tvNames.map((name,i)=>'<div class="guide"><small class="mint">'+name+' · '+(i?'Fire TV':'Google TV')+'</small><p>'+launcherHint(i)+'</p><strong>'+quickURL(i)+'</strong></div>').join('')+
- '<p>My Space TV 0.9 can open installed streaming apps. Choose a program with the HQ remote. Press Back to return, or go Home and open FIERCE TV again.</p>',back);
+ '<p>FIERCE TV can open installed streaming apps. Choose a program with the HQ remote. Press Back to return, or go Home and open FIERCE TV again.</p>',back);
  if(root.classList.contains('tv'))focusTV('exitModal')
 }
 function tvHelp(){
  modal('Connect your TVs','<h3>1 · Pair the remote</h3><p>Use the same home Wi-Fi. In the Surface version of HQ, open Screens → TV remote. Choose a room and enter the TV’s local IP address. Tap Show code on TV and enter the code here. Repeat for the other room. This needs OS 2.3.</p>'+
- '<h3>2 · Connect the karaoke screen</h3><p>Open FIERCE TV in My Space TV. Choose Inside or Outside in HQ. Type the eight digits on the TV, then the new six digits. Leave both screens open to reconnect for up to six hours. An initial Play may be needed.</p>'+
- button('guides','My Space TV setup','ghost','tv')+
+ '<h3>2 · Connect the karaoke screen</h3><p>In Homestead, open FIERCE TV and select the room. Choose Inside or Outside in HQ. Type the eight digits on the TV, then the new six digits. Leave both screens open to reconnect for up to six hours. An initial Play may be needed.</p>'+
+ button('guides','Homestead setup','ghost','tv')+
  '<p><b>Video + lineup</b> shows the singers on the other TV. Use the audio button to swap.</p><p><b>Mirror</b> plays the same video with sound on one TV. Buffering or ads may cause drift.</p><p><b>Separate</b> gives each TV its own karaoke queue. The outside queue stays in this HQ session.</p><p><b>Entertainment</b> puts karaoke on one TV and a streaming pick on the other. Invite friends in Guests.</p><p>Connect your speaker to the karaoke TV and plug the mic receiver into the speaker. YouTube playlist access in HQ does not sign the TV in to Premium.</p>');
  click('guides',()=>launchGuide(tvHelp))
 }
@@ -3410,7 +3410,7 @@ function lostTV(i){
 function connectScreen(i){
  let entry='',phase='address',address='',active=null;
  const keys=[1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'];
- modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">On the '+tvNames[i]+' TV, open <b>My Space → FIERCE TV</b> or visit '+escapeText(quickURL(i))+'. Type the eight digits shown there.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play')+
+ modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">On the '+tvNames[i]+' TV, open <b>Homestead → FIERCE TV</b> or visit '+escapeText(quickURL(i))+'. Type the eight digits shown there.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play')+
  (ticket(hostSlot(i))?button('retryPair','Reconnect previous TV','ghost')+button('forgetPair','Forget previous TV','ghost danger'):''));
  click('retryPair',()=>{closeModal();reconnectScreen(i,10)});
  click('forgetPair',()=>{remember(hostSlot(i),null);clearTimeout(retryLinks[i]);closeModal();toast('Saved screen forgotten')});
