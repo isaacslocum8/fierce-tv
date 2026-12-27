@@ -62,6 +62,7 @@ p,.sub{color:var(--muted);overflow-wrap:anywhere}.sub{font-size:.94rem;font-weig
 @media(max-width:630px){:root{font-size:16px}.welcome{border-radius:22px;min-height:55vh}.welcome .copy{width:100%}.welcome p{max-width:85%}.welcome .art{opacity:.37;right:-14%;width:76%}.tv .board{grid-template-columns:1fr}.board .welcome{min-height:35vh;padding:6vw}.tv header,.tv .foot,.deck .flex,.desk .foot,.desk header .flex{flex-wrap:wrap}.tv.playing header,.playing .foot{height:auto;flex-wrap:nowrap}.playing .branding{display:none}.deskGrid{gap:14px}.desk .card{padding:16px}.dev button{padding:12px;gap:8px}.dev button svg{width:1.45em}.line .num{min-width:1.6em}.deck .flex button{padding:.77em}.bar button{white-space:normal}.bar .role{width:100%;flex:auto}.flex{gap:8px}.line{gap:6px}.line button{min-width:46px}.tv button{font-size:16px}.kb button{font-size:.92em}.desk .foot .sub{width:100%}}
 @media(max-height:680px){.tv{gap:10px}.tv .welcome{min-height:0;padding:3.5vw}.tv p{margin:2vh 0}.desk{padding-block:12px}.desk header{margin-bottom:8px}.bar{margin:10px 0}.kb button{min-height:43px}.stack,#modal{gap:10px}}
 
+#clearList{margin-top:12px;border:0}.deck .save{background:#29103bd6}.deck small{max-width:59%}#nowState{min-height:1.1em}.desk header button{white-space:nowrap}.track{min-height:68px}.label{overflow-wrap:anywhere}.tv.playing #tvStatus{max-width:25vw}.tv.playing #tvNext{flex:1}@media(min-width:931px) and (max-height:800px){.desk{padding:14px 3vw}.desk header{margin-bottom:10px}.bar{margin:10px 0 14px}.desk .foot{margin:10px 0}.dev button{padding:12px}.deck h1{margin:11px 0}.deck .barline{margin-top:19px}.deck .time{margin:6px 0 13px}.deskGrid .stack{gap:10px}.deck{padding:19px 24px}}
 </style></head>
 <body>
 <main id="screen"></main>
@@ -107,7 +108,7 @@ function createDesk(){
  return {mode:'stage',lead:0,active:0,lanes:[blank(),blank()],stars:[],recent:[]}
 }
 function touch(lane,play=lane.play,sec=0){
- lane.rev++;lane.play=!!(play&&lane.q[0]?.id);lane.sec=sec
+ lane.blocked='';lane.rev++;lane.play=!!(play&&lane.q[0]?.id);lane.sec=sec
 }
 function advance(lane,ended=false){
  if(!lane.q.length)return;
@@ -134,7 +135,7 @@ function receiveStatus(d,t,msg){
  const r=role(d,t),l=d.lanes[r.lane],current=l.q[0];
  if(!current||r.view||!r.leader||msg.rev!==l.rev||msg.id!==current.id||msg.lane!==r.lane)return false;
  if(msg.type==='ended'&&l.play){advance(l,true);return true}
- if(msg.type==='error'){touch(l,false,l.sec);return true}
+ if(msg.type==='error'){touch(l,false,l.sec);l.blocked=current.id;return true}
  if(msg.type==='tick'&&Number.isFinite(msg.sec)&&msg.sec>=0&&msg.sec<86400)l.sec=msg.sec;
  return false
 }
@@ -157,39 +158,38 @@ function toHQ(d){return {q:d.lanes[0].q.map(encodePair),stars:d.stars.map(encode
 
 
 const catalog = [
-  ["Man! I Feel Like a Woman!","Shania Twain","Country","aLcdLXLajJE"],
-  ["Tennessee Whiskey","Chris Stapleton","Country","DVxVXBpi7vc"],
-  ["Mr. Brightside","The Killers","Rock","c1X3Lg7RVkk"],
-  ["I Wanna Dance With Somebody","Whitney Houston","Pop","st-yPBxRVPM"],
-  ["Don't Stop Believin’","Journey","Rock","c8wn2fMYvns"],
-  ["Before He Cheats","Carrie Underwood","Country","AqYrOoZpsjg"],
-  ["Rolling in the Deep","Adele","Pop","LOd3u6FtkAk"],
-  ["Dancing Queen","ABBA","Pop","WHayJZ3eMcE"],
-  ["Flowers","Miley Cyrus","Pop","fO4wsNsXtDg"],
-  ["Shallow","Lady Gaga & Bradley Cooper","Duets","_nHT_k9Rswc"],
-  ["Friends in Low Places","Garth Brooks","Country","07ROtJNfq28"],
-  ["Last Night","Morgan Wallen","Country","u-AR6JBjj3M"],
-  ["Something in the Orange","Zach Bryan","Country","zSnv3nZBcoc"],
-  ["Wagon Wheel","Darius Rucker","Country","fZLhpn1K9eE"],
-  ["Take Me Home, Country Roads","John Denver","Country","7aNW9hRKYA8"],
+  ["Man! I Feel Like a Woman!","Shania Twain","Country","bbNXcrMjL6w"],
+  ["Tennessee Whiskey","Chris Stapleton","Country","AScdyDHCdSE"],
+  ["Mr. Brightside","The Killers","Rock","rxbWx2d3bYM"],
+  ["I Wanna Dance With Somebody","Whitney Houston","Pop","6Ixtluu1mA0"],
+  ["Don't Stop Believin’","Journey","Rock","gzsSSqAN-jI"],
+  ["Before He Cheats","Carrie Underwood","Country","THBqaXIyv-w"],
+  ["Rolling in the Deep","Adele","Pop","SRn4Fh47kok"],
+  ["Dancing Queen","ABBA","Pop","a3vO3thiYV4"],
+  ["Flowers","Miley Cyrus","Pop","44sUDIeocb8"],
+  ["Shallow","Lady Gaga & Bradley Cooper","Duets","tStNgmErrDA"],
+  ["Friends in Low Places","Garth Brooks","Country","rMQhp_55_nA"],
+  ["Last Night","Morgan Wallen","Country","YjTgnTgwfLE"],
+  ["Something in the Orange","Zach Bryan","Country","Or5IEN00uL8"],
+  ["Wagon Wheel","Darius Rucker","Country","X3DnqOWxPq4"],
+  ["Take Me Home, Country Roads","John Denver","Country","NzLTH93B620"],
   ["I Had Some Help","Post Malone & Morgan Wallen","Duets","-itB1uWxxCg"],
-  ["Sweet Caroline","Neil Diamond","Rock","srLoAl1mhFw"],
-  ["Livin’ on a Prayer","Bon Jovi","Rock","Ep6G3P2v5ZA"],
-  ["Bohemian Rhapsody","Queen","Rock","9Lxm0iSnKNc"],
+  ["Sweet Caroline","Neil Diamond","Rock","4Vgstvv3u1M"],
+  ["Livin’ on a Prayer","Bon Jovi","Rock","hzScwAhJY7s"],
+  ["Bohemian Rhapsody","Queen","Rock","yvEcMrstp80"],
   ["Love Story","Taylor Swift","Pop","H-Pxx5eoyB8"],
-  ["Espresso","Sabrina Carpenter","Pop","dJa-R_Pdyo0"],
-  ["Uptown Funk","Bruno Mars","Pop","29Yqx8YwLCM"],
-  ["Valerie","Mark Ronson & Amy Winehouse","Pop","yH2mILMKC-0"],
-  ["No Scrubs","TLC","Pop","CUFIRtDz-Oo"],
-  ["All Star","Smash Mouth","Rock","ABOYo7ioQJo"],
-  ["I Want It That Way","Backstreet Boys","Pop","NxilU56kPu0"],
-  ["Unwritten","Natasha Bedingfield","Pop","ouyWpUyaY5k"],
-  ["Pink Pony Club","Chappell Roan","Pop","d4L7iymCVHk"],
-  ["Party in the U.S.A.","Miley Cyrus","Pop","kfa-26JfdDA"],
-  ["A Bar Song (Tipsy)","Shaboozey","Country","_BL462UlwEQ"],
-  ["Jolene","Dolly Parton","Country","r9lVYyhkqUU"],
-  ["Die With a Smile","Lady Gaga & Bruno Mars","Duets","cFUY41d7KSI"],
-  ["Hurricane","Luke Combs","Country","wx-I7eLQeyg"]
+  ["Espresso","Sabrina Carpenter","Pop","zRIoxxq3SF8"],
+  ["Uptown Funk","Bruno Mars","Pop","SJR4N0hSmw4"],
+  ["Valerie","Mark Ronson & Amy Winehouse","Pop","uogD6wdfXR8"],
+  ["No Scrubs","TLC","Pop","zvWXTAOs38U"],
+  ["All Star","Smash Mouth","Rock","Ye6e50mwG9E"],
+  ["I Want It That Way","Backstreet Boys","Pop","Jour9Cxc8xM"],
+  ["Unwritten","Natasha Bedingfield","Pop","tV5udYE8Bkk"],
+  ["Pink Pony Club","Chappell Roan","Pop","v6MRRBvBg2o"],
+  ["Party in the U.S.A.","Miley Cyrus","Pop","UA7dQKS94jI"],
+  ["A Bar Song (Tipsy)","Shaboozey","Country","AAd8o14bTQg"],
+  ["Jolene","Dolly Parton","Country","s9A_V4HhSgY"],
+  ["Hurricane","Luke Combs","Country","rvP1ruhEeCk"]
 ].map(([title,artist,genre,id])=>({title,artist,genre,id}));
 
 
@@ -305,7 +305,7 @@ function checkLead(){
 function playPause(){
  const l=lane();
  if(!l.q.length)return choose();
- if(!l.q[0].id)return choose(0);
+ if(!l.q[0].id||l.blocked===l.q[0].id)return choose(0);
  if(!l.play&&!checkLead())return;
  touch(l,!l.play,l.sec);commit()
 }
@@ -324,7 +324,7 @@ function updateMeters(){
    if(!clients[i])continue;
    txt('device'+i,r.view?'Live lineup':msg.rev===desk.lanes[r.lane].rev&&msg.notice?msg.notice:r.muted?'Muted video':'Video + audio')
  }
- txt('nowState',!l.q.length?'Karaoke':!l.q[0].id?'Pick a video':!clients[t]?'Ready to pair':ok&&rep.notice?rep.notice:l.play?'Starting…':'Ready')
+ txt('nowState',!l.q.length?'Karaoke':l.blocked?'Unavailable · replace video':!l.q[0].id?'Pick a video':!clients[t]?'Ready to pair':ok&&rep.notice?rep.notice:l.play?'Starting…':'Ready')
 }
 function draw(){
  const l=lane(),now=l.q[0],mode=desk.mode,saved=now&&desk.stars.some(s=>s.id===now.id&&s.title===now.title&&s.singer===now.singer);
@@ -337,12 +337,13 @@ function draw(){
  '<p>'+escapeText(now?now.title+(now.artist?' · '+now.artist:''):'Pick a song and add your first singer.')+'</p><div class="barline"><i id="elapsed"></i></div>'+
  '<div class="spread time"><span id="time">0:00</span><span>'+tvNames[currentTV()]+' TV</span></div><div class="flex">'+
  button('prev','','','back','aria-label="Previous song" '+(l.history.length&&l.q.length<600?'':'disabled'))+
- button('play',!now?'Add singer':!now.id?'Pick video':l.play?'Pause':'Play','white grow',!now?'plus':l.play?'pause':'play')+
+ button('play',!now?'Add singer':l.blocked?'Replace video':!now.id?'Pick video':l.play?'Pause':'Play','white grow',!now?'plus':l.play?'pause':'play')+
  button('next','Next','','next',now?'':'disabled')+button('nowEdit','','','more','aria-label="Song options" '+(now?'':'disabled'))+'</div></section>'+
  '<div class="dev">'+device(0)+device(1)+'</div><div class="spread wrap"><button id="auto" aria-pressed="'+l.auto+'">Auto-next '+(l.auto?'on':'off')+'</button>'+button('help','TV setup','ghost','tv')+'</div></div>'+
  '<section class="card"><div class="spread"><h2>'+(mode==='split'?tvNames[desk.active]+' queue':'Up next')+'</h2><span class="count">'+Math.max(0,l.q.length-1)+'</span></div>'+
  (l.q.length<2?'<div class="blank">'+ico('mic')+'<h3>The next spot is open</h3><p>Add a singer to keep the music going.</p></div>':l.q.slice(1).map((t,j)=>'<div class="line"><span class="num">'+two(j+1)+'</span><div class="grow"><strong>'+escapeText(t.singer)+'</strong><span class="sub">'+escapeText(t.title)+'</span></div>'+(!t.id?button('pick'+j,'Pick video','ghost'):'')+button('edit'+j,'','','more','aria-label="Manage song '+(j+1)+'"')+'</div>').join(''))+
- button('more','Add singer','full ghost','plus')+'</section></div><div class="foot"><span class="sub" id="storageLabel">'+(bridge?'HQ connected · Main queue on USB':'Queue saved in this browser')+'</span>'+button('exitHost',bridge?'Return to HQ':'End session','ghost')+'</div>';
+ '<div class="flex wrap">'+button('more','Add singer','grow ghost','plus')+'<a href="songs.html" target="_blank" rel="noopener" class="ghost grow">Preview songs</a></div>'+ (l.q.length?button('clearList','Clear queue','full ghost'):'')+'</section></div><div class="foot"><span class="sub" id="storageLabel">'+(bridge?'HQ connected · Main queue on USB':'Queue saved in this browser')+'</span>'+button('exitHost',bridge?'Return to HQ':'End session','ghost')+'</div>';
+ click('clearList',()=>ask('Clear this queue?','This stops the current song. Saved picks and the other queue stay available.','Clear this queue',()=>{l.q=[];l.history=[];touch(l,false);commit()}));
  click('play',playPause);click('prev',()=>{l.q.unshift(l.history.shift());touch(l);commit()});
  click('next',()=>{advance(l);commit()});click('auto',()=>{l.auto=!l.auto;commit()});
  click('nowEdit',()=>manageTrack(0));click('add',()=>choose());click('more',()=>choose());click('saved',()=>choose(-1,'Saved'));
@@ -484,11 +485,11 @@ function field(id,hint,max,value='',type='text'){
 }
 function choose(index=-1,tab='All',prior=''){
  const l=lane(),old=l.q[index],tabs=['All','Saved','Country','Pop','Rock','Duets','Link'];
- const term=prior||(old&&!old.id?old.title:'');
+ const term=prior||(old&&(!old.id||l.blocked===old.id)?old.title:'');
  modal(old?'Choose replacement':'Add a singer',
  '<div class="flex">'+field('query','Search songs or artists',250,term)+button('kb','Keys','ghost')+'</div>'+
  '<div class="tabs">'+tabs.map((t,j)=>button('filter'+j,t)).join('')+'</div>'+
- '<div id="results"></div><div id="linkRow" class="stack"><div class="flex wrap"><a class="grow" id="ytSearch" rel="noopener noreferrer" target="_blank">Search on YouTube</a>'+button('paste','Use a YouTube link','ghost')+'</div><p class="sub">33 karaoke picks · For other songs, copy the video’s Share link from YouTube.</p></div><div id="keys" class="kb" hidden></div>');
+ '<div id="results"></div><div id="linkRow" class="stack"><div class="flex wrap"><a class="grow" id="ytSearch" rel="noopener noreferrer" target="_blank">Search on YouTube</a>'+button('paste','Use a YouTube link','ghost')+'</div><p class="sub">'+catalog.length+' karaoke picks · For other songs, copy the video’s Share link from YouTube.</p></div><div id="keys" class="kb" hidden></div>');
  const query=$('query'),results=$('results');
  function display(){
   const value=query.value.trim(),v=videoId(value),q=normal(value);
@@ -499,7 +500,7 @@ function choose(index=-1,tab='All',prior=''){
     click('useId',()=>pick({...catalog.find(t=>t.id===v),id:v}));return
   }
   const all=tab==='Saved'?desk.stars:catalog;
-  const shown=all.filter(t=>(tab==='Saved'||tab==='All'||t.genre===tab)&&(!q||normal(t.title+' '+t.artist+' '+(t.singer||'')).includes(q)||normal(t.artist+t.title).includes(q)));
+  const shown=all.filter(t=>(!l.blocked||index!==0||t.id!==l.blocked)&&(tab==='Saved'||tab==='All'||t.genre===tab)&&(!q||normal(t.title+' '+t.artist+' '+(t.singer||'')).includes(q)||normal(t.artist+t.title).includes(q)));
   results.innerHTML=shown.map((t,j)=>'<button class="track" id="track'+j+'"><span class="badge">'+ico(tab==='Saved'?'heart':'music')+'</span><span class="grow"><b>'+escapeText(t.title)+'</b><span class="sub">'+escapeText([t.artist,t.singer].filter(Boolean).join(' · '))+'</span></span>'+ico('plus')+'</button>').join('')||
   '<p>'+(tab==='Saved'?'Save a song with the heart on the player.':'No match in the starter list. Find a karaoke video on YouTube and paste the share link.')+'</p>';
   shown.forEach((t,j)=>click('track'+j,()=>t.id?pick(t):pasteLink(t.title,t.singer)));
@@ -553,7 +554,7 @@ function choose(index=-1,tab='All',prior=''){
 }
 
 
-let tvPeer=null,channel=null,paired=false,allowed=false,pairTimer=null,seenAt=0,latest=null,player=null,playingKey='',playerReady=false,touched=false,playerLabel='',timerId,screenGen=0,ytLoad;
+let lastSecond=-1,finishedKey="",tvPeer=null,channel=null,paired=false,allowed=false,pairTimer=null,seenAt=0,latest=null,player=null,playingKey='',playerReady=false,touched=false,playerLabel='',timerId,screenGen=0,ytLoad;
 function focusTV(id){if($(id))$(id).focus({preventScroll:true})}
 function tvHome(){
  root.className='tv';
@@ -620,7 +621,7 @@ async function startPair(){
     if(m.type==='show'&&m.screen===side&&Array.isArray(m.q)&&m.q.length<=6&&m.q.every(cleanTrack)&&Number.isInteger(m.rev)&&Number.isFinite(m.sec)){
      if(!paired){
        paired=true;clearTimeout(pairTimer);
-       timerId=setInterval(()=>{if(Date.now()-seenAt>25000)return stopped('No signal from HQ. Check both devices and reconnect.');report()},2000)
+       timerId=setInterval(()=>{if(Date.now()-seenAt>25000)return stopped('No signal from HQ. Check both devices and reconnect.');monitor()},2000)
      }
      seenAt=Date.now();showFrame(m);return
     }
@@ -633,6 +634,7 @@ async function startPair(){
  }catch(e){if(gen===screenGen)stopped(e.message)}
 }
 function killPlayer(){
+ lastSecond=-1;finishedKey="";
  playerReady=false;touched=false;playingKey='';playerLabel='';
  const old=player;player=null;if(old)try{old.destroy()}catch{}
 }
@@ -645,6 +647,26 @@ function listBoard(f){
  (f.total>5?'<p>+ '+(f.total-5)+' more</p>':'')+'</div></section>'+
  '<div class="foot"><span>'+(!f.view&&now&&!now.id?'Choose a video in HQ.':f.view?'Live lineup':'Ready for playback')+'</span><div class="flex">'+button('fullTV','Full screen','ghost','expand')+button('leave','Disconnect','ghost')+'</div></div>';
  click('leave',leaveTV);click('fullTV',goFull);focusTV('fullTV')
+}
+function monitor(){
+ const f=latest,now=f?.q?.[0];
+ if(playerReady&&now?.id&&f.play&&playingKey===[f.lane,f.rev,now.id].join('/')&&videoId(player.getVideoUrl())===now.id){
+  const sec=player.getCurrentTime(),ps=player.getPlayerState();
+  if(ps===1||(ps===3&&lastSecond>=0&&sec>lastSecond+.15)){
+    touched=true;
+    if(f.muted&&!player.isMuted())player.mute();
+    if(playerLabel!=='Playing')statusTV('Playing')
+  }
+  if(ps===0&&touched)finished();
+  lastSecond=sec
+ }
+ report()
+}
+function finished(){
+ if(playingKey&&finishedKey!==playingKey&&latest?.play&&touched){
+  finishedKey=playingKey;touched=false;statusTV('Song finished');
+  if(latest.leader)report('ended','Finished')
+ }
 }
 function report(type='tick',notice=playerLabel){
  const f=latest,now=f?.q?.[0];if(!now||f.view||!paired||!now.id)return;
@@ -681,12 +703,13 @@ function applyPlay(force=false){
  if(!f.play){playingKey=key;player.pauseVideo();statusTV('Paused');return}
  if(!visiblePlayer()){statusTV('Select Play on TV',true);return}
  if(key!==playingKey){
-    const resume=touched&&videoId(player.getVideoUrl())===id&&player.getPlayerState()===2&&f.sec>0;
+    const resume=videoId(player.getVideoUrl())===id&&player.getPlayerState()===2&&f.sec>0;
+    lastSecond=-1;finishedKey='';
     touched=false;playingKey=key;statusTV('Loading video…');
     if(resume)player.playVideo();
     else player.loadVideoById({videoId:id,startSeconds:Math.max(0,f.sec||0)});
  }else player.playVideo();
- setTimeout(()=>{if(playerReady&&playingKey===key&&latest?.play&&!touched&&player.getPlayerState()!==1)statusTV('Select Play on TV',true)},6200)
+ setTimeout(()=>{if(playerReady&&playingKey===key&&latest?.play&&!touched&&player.getPlayerState()!==1&&player.getCurrentTime()<0.25)statusTV('Select Play on TV',true)},6200)
 }
 function showFrame(f){
  const previous=latest;latest=f;const now=f.q[0];
@@ -714,7 +737,7 @@ function showFrame(f){
       if(e.data===1){if(latest.muted)player.mute();touched=true;statusTV('Playing')}
       if(e.data===3)statusTV('Buffering…');
       if(e.data===2&&touched)statusTV('Paused on TV',true);
-      if(e.data===0&&touched){touched=false;statusTV('Song finished');if(latest.leader)report('ended','Finished')}
+      if(e.data===0)finished()
      },
      onError:e=>{if(e.target!==player||!latest?.play)return;const reason=e.data===153?'Browser blocked YouTube':'Pick another video';statusTV(reason);report('error',reason)}
     }
@@ -733,7 +756,7 @@ function localPlayer(key){
   if(m.type==='bye')leaveTV();
   if(m.type==='align'&&latest?.muted&&m.id===latest.q[0]?.id&&latest.rev===m.rev&&playerReady&&player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-m.sec)>2.2)player.seekTo(m.sec,true)
  };
- timerId=setInterval(()=>{if(Date.now()-seenAt>75000)stopped('HQ disconnected.');else report()},2000);
+ timerId=setInterval(()=>{if(Date.now()-seenAt>75000)stopped('HQ disconnected.');else monitor()},2000);
  link.postMessage({type:'ready'});awake()
 }
 if(/^#screen-[a-f0-9]{32}$/.test(location.hash))localPlayer(location.hash.slice(8));
