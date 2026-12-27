@@ -198,6 +198,378 @@ body.hqApp{padding-left:var(--rail);overscroll-behavior:none;background:radial-g
  #ytSetup{width:100%;min-height:44px}
  .songIdeas{grid-template-columns:1fr}
 }
+
+.avPage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;container-type:inline-size;container-name:av;min-width:0}
+.avPage :where(button,div,span,b,p,h3){min-width:0}
+.avPage button{min-height:48px;padding:11px 14px;font-size:16px;border-radius:14px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.avPage h3{color:#fff9fb;font-size:clamp(21px,2vw,28px);letter-spacing:-.035em;line-height:1.15;margin:0}
+.avPage p{font-size:16px;color:#d0c8dc;margin:0;line-height:1.4}
+.avPage .avSoft{background:#ffffff10;border:1px solid #ffffff1a;color:#f8f2ff}
+.avPage .avSoft[aria-pressed=true],.avPage .avPrimary{background:var(--avColor,#c7a7ff);color:#1e1234;border-color:transparent}
+.avPage .avLink{background:transparent;color:#dabfff;padding-inline:6px}
+.avRooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.avRoom,.avBox{display:flex;flex-direction:column;gap:15px;min-width:0;padding:20px;border-radius:22px;border:1px solid #ffffff15;background:#1d192b}
+.avRoom{background:radial-gradient(ellipse at 96% -20%,var(--avGlow),transparent 72%),linear-gradient(135deg,#292238,#1b1728);border-color:#ffffff20}
+.avSide0{--avColor:#cfb4ff;--avGlow:#7c4dd371}
+.avSide1{--avColor:#ffbe9d;--avGlow:#d24c683e}
+.avHeading,.avRoomHead,.avAssignment,.avFooter,.avPick{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.avHeading,.avFooter,.avPick{flex-wrap:wrap}
+.avRoom .avHeading>div{flex:1 1 125px}
+.avRoomHead h3,.avRoom .avHeading h3{margin:8px 0 3px;font-size:clamp(23px,2.1vw,32px)}
+.avRoomHead p{font-size:15px;color:#dacfe8}
+.avPicture{width:33%;max-width:160px;flex:none;height:auto;filter:drop-shadow(0 9px 9px #05011142)}
+.avPill,.avLabel{color:var(--avColor);font-size:13px;line-height:1.35;font-weight:720}
+.avPill{display:inline-flex;align-items:center;gap:7px}
+.avPill:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.avLinked{color:#70f5c4}
+.avAssignment{padding-block:11px;border-top:1px solid #ffffff15;justify-content:flex-start;gap:8px;font-size:16px;font-weight:650;flex-wrap:wrap}
+.avAssignment svg,.avTip svg,.avLayout svg,.avSpeaker svg{width:23px;height:23px;color:var(--avColor,#c7a7ff);flex:none}
+.avAssignment .avDim{margin-left:auto;font-size:14px;font-weight:500;color:#d6cde2}
+.avRow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.avRow button{flex:1 1 116px}
+.avRoom>.avRow{margin-top:auto}
+.avHeading .avRow{flex:0 1 auto}
+.avHeading .avRow button{flex:1 1 auto}
+.avLayout,.avProviders{display:grid;gap:10px}
+.avLayout{grid-template-columns:repeat(4,minmax(0,1fr))}
+.avLayout button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:6px;background:#282338;border:1px solid #ffffff15;padding:15px 13px}
+.avLayout b{font-size:16px;line-height:1.2}
+.avLayout button span{font-size:14px;font-weight:500;color:#d4cade;line-height:1.3}
+.avLayout button[aria-pressed=true]{background:#42325f;border-color:#c7a7ff;color:#fff9ff}
+.avLayout button[aria-pressed=true] svg{color:#70f5c4}
+.avLayout button[aria-pressed=true] span{color:#f0e7fb}
+.avProviders{grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr))}
+.avProviders button{text-align:left;align-items:flex-start;flex-direction:column;gap:5px;min-height:84px;padding:14px;background:linear-gradient(110deg,#16101e47,#0a0c1c00),var(--avTone);border:1px solid #ffffff1f}
+.avProviders b{font-size:18px;letter-spacing:-.025em}
+.avProviders button span{font-size:13px;font-weight:550;color:#fff;opacity:.9}
+.avPick{background:#15121f;border:1px solid #ffffff15;border-radius:16px;padding:14px}
+.avPick div{flex:1 1 180px}
+.avPick b{font-size:20px;overflow-wrap:anywhere}
+.avPick p{font-size:14px;margin-top:3px}
+.avFooter{padding-inline:5px}
+.avFooter p{font-size:14px;flex:1 1 280px}
+.avValue{font-variant-numeric:tabular-nums;font-weight:770;font-size:clamp(30px,3vw,43px);color:var(--avColor);letter-spacing:-.05em}
+.avTrack{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avSpeaker svg{width:35px;height:35px}
+.avMeter{background:#100e1d;height:17px;border-radius:10px;overflow:hidden}
+.avMeter i{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--avColor),#70f5c4);border-radius:10px}
+.avAdjust{display:grid;gap:8px;grid-template-columns:minmax(47px,1fr) minmax(98px,2fr) minmax(47px,1fr)}
+.avAdjust button{font-size:25px;min-height:56px;padding:9px}
+.avAdjust button:nth-child(2){font-size:16px}
+.avAdjust button[aria-pressed=true]{background:#ffc5d6;color:#491733}
+.avTip{display:flex;gap:14px;align-items:flex-start}
+.avTip svg{color:#70f5c4}
+.avPage .avWhy{margin-block:auto;padding-block:6px}
+@container av (max-width:760px){
+ .avLayout{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .avRoom,.avBox{padding:16px;gap:12px}
+ .avRoom .avRow button{padding-inline:8px;font-size:15px}
+ .avRooms{gap:12px}
+}
+@container av (max-width:575px){
+ .avRooms{grid-template-columns:minmax(0,1fr)}
+ .avProviders{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .avProviders button{padding:10px}
+ .avProviders b{font-size:16px}
+ .avLayout button{padding:11px 9px}
+ .avLayout button b{font-size:15px}
+ .avAssignment{padding-bottom:0}
+ .avPicture{max-width:118px}
+ .avHeading{gap:5px}
+ .avPage .avHeading .avLink{padding-inline:0}
+}
+@container av (max-width:322px){
+ .avLayout{grid-template-columns:1fr}
+ .avLayout button{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px}
+ .avLayout button svg{grid-row:span 2}
+ .avRoom,.avBox{padding:12px}
+ .avPage button{font-size:15px}
+}
+@supports not (container-type:inline-size){
+ @media(max-width:900px){.avRooms,.avLayout{grid-template-columns:1fr}}
+}
+
+.fun{container:fun / inline-size;min-width:0;color:#fffaf7;--funSoft:#c8bed9;--funLine:#ffffff19}
+.fun button{min-height:50px;min-width:0;font-size:1rem;padding:12px 16px;border-radius:14px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere}
+.fun .funGhost{background:transparent;border:1px solid #ffffff30;color:#e1d8ee}
+.fun .funPrimary,.fun button[aria-pressed=true]{background:#c7a7ff;color:#23142e}
+.fun .funMint{background:#70f5c4;color:#102e2a}
+.fun .funChoices,.funSizes{display:grid;gap:6px;padding:5px;background:#16121f;border:1px solid var(--funLine);border-radius:18px;margin:0 0 14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.funChoices button,.funSizes button{background:transparent;color:#dbd1ee;padding:10px}
+.funPanel{background:#211c30;border:1px solid var(--funLine);border-radius:22px;overflow:hidden;min-width:0;align-self:start}
+.funHero{display:flex;position:relative;align-items:center;justify-content:space-between;gap:4px;padding:clamp(20px,4cqi,38px);background:radial-gradient(ellipse at 90% 80%,#93336996,transparent 55%),linear-gradient(104deg,#341e57,#553599);isolation:isolate;min-height:174px}
+.funHero>div{min-width:0;max-width:42rem}
+.funHero small{font-size:.8rem;color:#e2cffd;text-transform:uppercase;letter-spacing:.14em}
+.funHero h2{font-size:clamp(30px,5.4cqi,52px);letter-spacing:-.045em;line-height:1.05;color:#fffaf8;margin:10px 0 13px;text-wrap:balance}
+.funHero h2 span{color:#96fbd3}
+.funHero p{font-size:1rem;line-height:1.4;color:#f3ebff}
+.funArt{width:min(32%,215px);flex:none;margin:-8px 0;pointer-events:none}
+.funBody{display:grid;gap:16px;padding:clamp(16px,3.3cqi,32px)}
+.funBody h3{font-size:1.24rem;letter-spacing:-.03em;line-height:1.15}
+.funBody p{font-size:1rem;line-height:1.46;color:#d3cbe6;margin:0}
+.funRow,.funChips{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.funChips{justify-content:flex-start;gap:8px;max-height:190px;overflow:auto;padding:6px;margin:-6px}
+.funChips button[aria-pressed=false]{color:#c6bcd6;background:#30293f;text-decoration:line-through}
+.funChips button[aria-pressed=true]{color:#e7d5ff;background:#402e5b;box-shadow:inset 0 0 0 1px #ae86fa}
+.funChips button[aria-pressed=true]::before{content:"";border:solid #70f5c4;border-width:0 2px 2px 0;width:6px;height:12px;transform:rotate(45deg) translateY(-1px)}
+.funScores,.funVotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.funScores>div,.funVotes .funVote{border-radius:17px;background:#322740;color:#e0cafb;padding:18px 10px;display:grid;gap:12px;justify-items:center;text-align:center;font-weight:700;font-size:1rem}
+.funVotes>div{display:grid;grid-template-rows:1fr auto;gap:9px}
+.funVotes .funVote{background:#433166;grid-template-rows:1fr auto;color:#f0deff;align-items:center}
+.funVotes>div:nth-child(2) .funVote{background:#562540;color:#ffccdc}
+.funScores .funActive{box-shadow:inset 0 0 0 2px #70f5c4;background:#193938;color:#92f0d7}
+.funScores b,.funVotes b{font-size:clamp(33px,7cqi,60px);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.04em}
+.funBar{display:grid;gap:16px;grid-template-columns:minmax(210px,.68fr) minmax(0,1.5fr);align-items:start}
+.funMenu{display:grid;gap:9px}
+.funMenu button{justify-content:flex-start;text-align:left;gap:14px;padding:16px;background:#201b2e;border:1px solid var(--funLine);line-height:1.15}
+.funMenu button[aria-pressed=true]{background:#362946;border-color:var(--tint);color:#fff9f5}
+.funMenu button i{display:block;width:13px;height:13px;border-radius:50%;background:var(--tint);flex:none}
+.funMenu button em{display:block;font-weight:450;font-size:.9rem;line-height:1.4;font-style:normal;color:var(--funSoft);margin-top:4px}
+.funDrink{background:linear-gradient(120deg,#43263b,#52254c 70%,#6c364f);min-height:150px;padding:clamp(18px,3cqi,30px)}
+.funDrink h2{font-size:clamp(29px,4.6cqi,48px)}
+.funDrink small{color:var(--drink);text-shadow:0 1px 5px #1b1220}
+.funDrink .funArt{max-width:165px}
+.funStep{display:flex;align-items:center;gap:8px;border-radius:16px;background:#130f20;padding:4px}
+.funStep button{min-width:50px;padding:6px;font-size:1.45rem}
+.funStep b{width:40px;font-size:1.2rem;text-align:center;font-variant-numeric:tabular-nums}
+.funSizes{margin:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.funSizes button{font-size:.95rem;padding:8px 2px}
+.funIngredients{margin:0}
+.funIngredients div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:1px solid var(--funLine);padding:11px 0}
+.funIngredients dd{font-weight:700;color:#fbd3a2;white-space:nowrap;font-variant-numeric:tabular-nums;margin:0}
+@container fun (max-width:680px){
+ .funBar{grid-template-columns:minmax(0,1fr);gap:12px}
+ .funMenu{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .funMenu button{gap:8px;padding:12px 10px;font-size:.91rem}
+ .funMenu button em{display:none}
+ .funMenu button i{width:9px;height:9px}
+ .funMenu button:first-child{grid-column:1/-1}
+ .funHero{min-height:145px}
+ .funRow:has(>.funPrimary)>button{flex:1 1 130px}
+ .funChoices button{font-size:.92rem;padding:8px 3px}
+}
+@container fun (max-width:410px){
+ .funHero{padding:19px 16px}
+ .funHero h2{font-size:1.64rem}
+ .funHero small{letter-spacing:.08em;font-size:.73rem}
+ .funHero p,.funBody p{font-size:.91rem}
+ .funBody{gap:12px;padding:15px}
+ .funBody h3{font-size:1.12rem}
+ .funChoices,.funSizes{gap:3px;padding:3px}
+ .funChoices button,.funSizes button{font-size:.85rem;padding:8px 1px}
+ .funScores,.funVotes{gap:7px}
+ .funVotes button{padding-inline:5px}
+ .funStep{gap:2px}
+ .funStep b{width:29px}
+ .funIngredients div{font-size:.92rem}
+}
+
+/* FIERCE HQ host shell. The media dock never moves in the DOM. */
+body.hqApp,body.hqApp.withPlayer{
+ --rail:clamp(183px,16vw,246px);--gap:clamp(14px,1.4vw,23px);
+ --pad:clamp(20px,2.55vw,44px);--top:clamp(76px,10.6vh,107px);--bottom:clamp(82px,10.5vh,108px);
+ --panel:#1d1a2b;--edge:#efdaff12;--dock:0px;--navh:0px;--videoH:0px;
+ margin:0;padding:0 0 0 var(--rail);background:radial-gradient(ellipse at 60% -10%,#271b4280,transparent 65%),#100e18;
+ color:#f9f6ff;display:block;height:100vh;height:100dvh;min-height:0;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif
+}
+.hqApp #screen.desk{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--top) minmax(0,1fr) var(--bottom);width:100%;height:100%;max-width:none;margin:0;padding:0;overflow:hidden}
+#hqNav{position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;width:var(--rail);background:#161420;border-right:1px solid var(--edge);padding:0 13px 14px;gap:5px;overflow:auto;scrollbar-width:thin;z-index:3}
+#hqNav .branding{font-size:clamp(20px,1.78vw,29px);height:var(--top);flex:none;justify-content:center;white-space:nowrap}
+#hqNav .brandIcon{width:1.33em;height:1.3em}
+.hqTabList{display:grid;align-content:start;gap:clamp(3px,.55vh,9px);margin-bottom:auto}
+#hqNav button{font-size:clamp(15px,1.18vw,19px);line-height:1.1;font-weight:600;min-height:clamp(47px,6.35vh,66px);padding:8px clamp(9px,1.15vw,18px);border-radius:14px;background:transparent;color:#bcb6cf;gap:clamp(9px,.95vw,15px);justify-content:start;text-align:left;position:relative}
+#hqNav button svg{flex-shrink:0;width:1.48em;height:1.48em;stroke-width:1.85}
+#hqNav button[aria-current=page]{background:linear-gradient(112deg,#53377d,#35274c);color:#f7efff;box-shadow:inset 0 0 0 1px #ceacff20}
+#hqNav button[aria-current=page] svg{color:#e1c7ff}
+#hqNav #ytAccount{background:#211e30;color:#f2ecff}
+#ytAccount svg{background:#e72a49;color:#fff;padding:3px;border-radius:7px;fill:currentColor}
+#hqCount{background:var(--mint);color:#132c27;padding:3px 6px;border-radius:14px;font:700 12px/1.15 system-ui}
+#hqTop,#hqPlayer{padding:0 var(--pad);display:flex;align-items:center;justify-content:space-between;gap:14px}
+#hqTop h1{font-size:clamp(29px,2.75vw,44px);letter-spacing:-.055em;font-weight:750}
+.hqHeadTools,.hqPlayKeys,.hqRightKeys,#hqActiveMode,.hqGroupTitle,.hqHeroActions,.stageActions,.hqStrip,.hqStrip>div{display:flex;align-items:center;gap:10px}
+#hqClock{font-size:16px;color:#cbc6d8;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap;margin-right:10px}
+.hqHeadTools button,#hqPlayer button{padding:0;min-height:48px;min-width:48px;border-radius:14px;background:#242032;color:#eae5f7}
+#hqModeMenu{padding:0 14px;font-size:15px;gap:10px}
+#hqModeMenu>svg{width:17px}#hqActiveMode svg{color:var(--modeColor)}
+#hqScroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4c415e transparent;min-height:0;min-width:0;margin:var(--videoH) 0 0 var(--dock);padding:3px var(--pad) 24px;container:space / inline-size}
+#hqPane,#hqStage{max-width:1580px;margin:auto;min-width:0}
+.hqApp button{transition:background-color .14s,border-color .14s}
+.hqApp button:active{filter:brightness(1.24)}
+.hqApp .hqCard,.hqStrip{border:1px solid var(--edge);border-radius:22px;background:var(--panel);min-width:0;padding:clamp(18px,1.8vw,28px)}
+.hqCard h2,.hqGroupTitle h2,.hqStrip h2{font-size:clamp(22px,1.85vw,30px);letter-spacing:-.045em}
+.hqLead,.hqSettings,.hqHomeLinks{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:var(--gap)}
+.hqSettings{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hqSettings .hqCard h2{margin:0 0 18px}
+.hqHomeLinks{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--gap)}
+.hqHero{background:radial-gradient(ellipse 68% 110% at 100% 86%,#ff976f 0%,#f05b92 27%,transparent 72%),radial-gradient(ellipse 80% 170% at 82% -10%,#b470fe 0%,#8041d5 52%,transparent 85%),linear-gradient(115deg,#3c1b78,#8d2bc2);isolation:isolate;position:relative;overflow:hidden;border-radius:23px;box-shadow:inset 0 0 0 1px #eaceff22;display:flex;flex-direction:column;justify-content:space-between;gap:22px;padding:clamp(23px,2.35vw,39px);min-height:clamp(235px,30vh,334px);container:hero/inline-size}
+.hqCopy{max-width:69%}
+.hqCopy small{display:flex;align-items:center;gap:8px;color:#f7eaff;letter-spacing:.13em;font-weight:700;font-size:clamp(11.5px,.94vw,14px)}
+.hqCopy small svg{width:20px;height:20px}
+.hqCopy h2{font-size:clamp(34px,9.2cqi,72px);line-height:1.01;letter-spacing:-.062em;font-weight:780;margin:.36em 0 .23em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.055em}
+.hqCopy p{font-size:clamp(15px,1.22vw,20px);color:#f8ebff;max-width:25em;line-height:1.38}
+.hqHeroActions{flex-wrap:wrap}
+.hqHeroActions button{padding:13px 18px;min-height:50px;font-size:clamp(15px,1.2vw,18px);gap:9px;letter-spacing:-.018em}
+.hqGlass{background:#32144c73;box-shadow:inset 0 0 0 1px #fff4;color:#fff}
+.hqSleeve{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.hqOrbit{position:absolute;top:55%;left:87%;width:125%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 12px,#ffedfb32 12px 13px);mask-image:linear-gradient(90deg,transparent 2%,black 40%)}
+.hqRecord{position:absolute;top:56%;left:88%;width:55%;aspect-ratio:1;border-radius:100%;transform:translate(-50%,-50%) rotate(19deg);box-shadow:0 18px 38px #42104f8a,inset 0 0 0 1px #ffb2efab,0 0 0 6px #fea6e32b;
+ background:conic-gradient(from 30deg,#100d22,#642c6370 7%,#181126 15%,#150f20 22%,#ffaf9066 29%,#171325 38%,#151020 51%,#33213f 58%,#150f25 67%,#b599ff66 79%,#1b132d 89%,#100d22),#180e25}
+.hqRecord:before{content:"";position:absolute;inset:4%;border-radius:50%;background:repeating-radial-gradient(circle,#f8d9ff16 0 1px,transparent 1px 3px),repeating-radial-gradient(circle,transparent 0 19px,#100d2080 19px 22px);border:1px solid #ffffff1f}
+.hqLabel{position:absolute;inset:31%;background:linear-gradient(130deg,#ffcccb 0%,#ff91a3 38%,#e969b3 75%,#e595ff);border-radius:50%;color:#421839;box-shadow:0 0 0 5px #150e22,0 0 0 6px #ffffff29}
+.hqLabel svg{width:100%;height:100%;transform:rotate(-35deg)}
+.hqLabel:after{content:"";position:absolute;inset:44%;border-radius:50%;background:#180e28;box-shadow:0 0 0 4px #ffd3f44f}
+.hqSpark{position:absolute;top:0;right:0;height:100%;width:47%;color:#fff1e5}
+.hqScreens,.hqLibrary,.hqLighting{display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.hqScreens .spread{margin:-7px 0 0}
+.hqApp .hqTextButton{padding:8px 0;color:#d1b1ff;background:none;min-height:44px;font-size:15px}
+.hqApp .hqRow,.hqApp .hqJump{display:flex;align-items:center;gap:13px;text-align:left;justify-content:flex-start;min-width:0;width:100%;background:transparent;font-size:clamp(16px,1.24vw,20px);padding:12px 0;border-radius:0}
+.hqRow+.hqRow,.hqCard .hqJump+.hqJump{border-top:1px solid #ffffff10}
+.hqApp .hqSymbol,.hqModeArt,.hqCoverArt{width:clamp(45px,3.7vw,61px);aspect-ratio:1;display:grid;place-items:center;flex:none;background:#342c4b;color:#d5baff;border-radius:15px}
+.hqSymbol svg,.hqModeArt svg{width:54%;height:54%;stroke-width:1.8}
+#hqRoom1 .hqSymbol{color:#ffb09a;background:#3d2a33}
+.hqApp .hqRow .sub,.hqApp .hqJump .sub{display:block;color:#afa8c3;font-size:.83em;margin-top:4px}
+.hqApp .hqRow b,.hqApp .hqJump b,.hqModes b{font-weight:660;letter-spacing:-.022em;overflow-wrap:anywhere}
+.hqApp .hqPair{font-size:14px;padding:8px 13px;border-radius:12px;color:#d9baff;background:#382a52}
+.hqApp .hqPair.connected{color:var(--mint);background:transparent;padding:4px}
+.hqGroupTitle{justify-content:space-between;margin:clamp(20px,3vh,39px) 0 clamp(12px,1.8vh,18px)}
+.hqGroupTitle .sub{font-size:15px}
+.hqModes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--gap) * .85)}
+.hqModes button{display:flex;justify-content:flex-start;text-align:left;min-width:0;gap:clamp(10px,1.05vw,18px);border-radius:19px;min-height:clamp(80px,10.7vh,122px);padding:clamp(12px,1.36vw,22px);background:var(--panel);border:1px solid var(--edge);position:relative;color:#fff;font-size:clamp(16px,1.29vw,21px);font-weight:600}
+.hqModes small{display:block;text-transform:none;letter-spacing:0;color:#bfb8d1;font-size:.78em;font-weight:450;line-height:1.32;margin-top:5px}
+.hqModes button[aria-pressed=true]{color:white;background:linear-gradient(114deg,#3a2d53,#272036);border-color:#b588ed;box-shadow:0 0 0 1px #ba8ffe22}
+.hqModeArt{color:var(--tone);background:#ffffff10;background:color-mix(in srgb,var(--tone) 14%,#171424);border-radius:50%}
+.hqModes button>svg{position:absolute;right:10px;top:10px;width:16px;height:16px;color:var(--violet);stroke-width:3}
+#modal .hqModes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hqHomeLinks .hqJump{background:#1a1726;border:1px solid var(--edge);border-radius:18px;padding:14px 18px}
+.hqJump>svg,.hqRow>svg{width:19px;color:#968cae;flex:none}
+.hqJump .hqSymbol{background:none;width:32px}.hqJump .hqSymbol svg{width:27px;height:27px}
+.hqStrip{margin-bottom:var(--gap);justify-content:space-between;flex-wrap:wrap;border-color:color-mix(in srgb,var(--tone) 45%,transparent)}
+.hqStrip>div>svg{width:28px;color:var(--tone)}
+.hqEmpty{display:flex;gap:16px;align-items:center}.hqEmpty svg{width:24px;flex:none;color:var(--violet)}
+.hqLine .hqRow{touch-action:pan-y pinch-zoom}
+.hqInvite{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;background:linear-gradient(120deg,#29223f,#1e1934)}
+.hqInvite .qr{width:clamp(180px,21vw,280px)}
+.hqInvite h2{margin:10px 0 12px;font-size:clamp(26px,2.5vw,36px)}
+.hqInvite p{max-width:42em;margin:0 0 20px}
+.hqGuestArt{width:clamp(112px,13vw,180px);aspect-ratio:1;border-radius:50%;background:linear-gradient(130deg,#bc81fe,#7744d1);display:grid;place-items:center}
+.hqGuestArt svg{width:60%;height:60%;stroke-width:1.25}
+#hqInbox{margin-top:8px}
+#hqInbox .line .sub{display:block}
+.hqUpdate{margin-top:var(--gap)}.hqUpdate p{margin-top:10px}
+.hqScene{min-height:175px;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:end;gap:8px;padding:24px;border-radius:16px;background:#0c0b14;overflow:hidden}
+#hqGlow{z-index:-1;position:absolute;inset:0;background:radial-gradient(ellipse 80% 130% at 55% -5%,var(--light),transparent 92%)}
+.hqScene small{color:#fff;text-shadow:0 1px 6px #000}.hqScene h2{margin:0!important}
+.hqLighting input{min-height:42px;accent-color:#c59aff;padding:0}
+.hqScenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.hqScenes button{font-size:16px;padding:9px;justify-content:flex-start;text-align:left;min-width:0}
+.hqScenes i{width:14px;height:14px;border-radius:100%;flex:none}
+.stageActions{flex-wrap:wrap}.stageActions button{flex:auto;min-height:48px;padding:10px}
+#hqStage .foot{margin-top:18px;flex-wrap:wrap}
+
+/* A single transport stays available across every view. */
+#hqPlayer{border-top:1px solid #ffffff16;background:#1b1827;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#hqProgress{position:absolute;left:0;right:0;top:-1px;background:#ffffff0b;height:3px}
+#hqElapsed{height:100%;background:linear-gradient(90deg,#b58cff,#fd9ddc);width:0}
+#hqPlayer button{background:none}
+#hqPlayer #hqNow{min-width:0;max-width:100%;width:fit-content;text-align:left;justify-content:flex-start;gap:13px}
+.hqTrack{display:grid;gap:4px;min-width:0}.hqTrack b,.hqTrack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(15px,1.28vw,20px)}.hqTrack span{color:#b7b0c9;font-size:14px;font-weight:450}
+.hqCoverArt{width:clamp(49px,4.2vw,65px);border-radius:13px;background:linear-gradient(125deg,#50376a,#342748);overflow:hidden}
+.hqCoverArt img{width:100%;height:100%;object-fit:cover}.hqCoverArt svg{width:58%;height:58%}
+.hqPlayKeys{gap:clamp(6px,1vw,18px)}.hqPlayKeys svg{width:24px;height:24px}
+#hqPlay svg{fill:currentColor;width:26px;height:26px;stroke-width:2.5}
+#hqPlayer #hqPlay{width:clamp(54px,4.35vw,64px);height:clamp(54px,4.35vw,64px);background:#e6d2ff;border-radius:50%;color:#231435}
+#hqTime{color:#bcb2d1;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}.hqRightKeys{justify-content:flex-end;gap:5px}
+#hqPlayer #hqQueue{padding:0 14px;background:#2d273d;gap:8px;font-size:15px}
+.hqApp #toast{bottom:calc(var(--bottom) + 13px)}
+body.hqApp.withPlayer{--dock:clamp(390px,37.5vw,780px)}
+.hqApp.withPlayer #localDock{position:fixed;left:var(--rail);top:var(--top);width:var(--dock);height:calc(100% - var(--top) - var(--bottom));padding:3px 0 18px var(--pad);overflow-y:auto;display:grid;align-content:start;grid-template-columns:minmax(0,1fr);grid-auto-flow:row}
+.hqApp.withPlayer #localDock .hqLocal{height:clamp(350px,calc(100dvh - var(--top) - var(--bottom) - 26px),calc(var(--dock)*.65 + 115px));width:100%;border-radius:19px}
+@media(hover:hover){
+ #hqNav button:hover,#hqPlayer button:hover,.hqModes button:hover,.hqApp .hqJump:hover,.hqApp .hqRow:hover{background-color:#322b43}
+}
+@container space (max-width:970px){
+ .hqLead{grid-template-columns:minmax(0,1.42fr) minmax(0,1fr)}.hqModes button{padding:12px;gap:9px}.hqModeArt{width:40px}
+ .hqModes small{font-size:12px}.hqModes button>svg{width:12px;height:12px;top:6px;right:6px}
+ .hqScreens .hqRow{gap:9px}.hqScreens .hqSymbol{width:39px}.hqHomeLinks .hqJump{padding:12px}
+ #hqStage .deskGrid{grid-template-columns:minmax(0,1fr)}#hqStage .bar{flex-wrap:wrap}
+}
+@container space (max-width:785px){
+ .hqLead,.hqSettings{grid-template-columns:minmax(0,1fr)}.hqModes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hqScreens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;column-gap:18px}
+ .hqScreens .spread{grid-column:1/-1}.hqScreens .hqRow{border:0;padding:6px 0;flex-wrap:wrap}
+ .hqLibrary{gap:0}.hqHomeLinks{grid-template-columns:minmax(0,1fr)}.hqHero{min-height:222px}
+ .hqGuestArt{display:none}.hqInvite{grid-template-columns:minmax(0,1fr)}
+ .hqInvite .qr{width:min(240px,100%);justify-self:center}
+ .stageActions{gap:7px}.stageActions button,#hqStage .bar button{font-size:14px}
+ #hqStage .dev button{font-size:15px;padding:12px}#hqStage .deck .flex{flex-wrap:wrap}
+}
+@container space (max-width:560px){
+ .hqScreens{display:flex;align-items:stretch}.hqScreens .hqRow{flex-wrap:nowrap}.hqScreens .hqRow+.hqRow{border-top:1px solid var(--line)}
+ .hqHero{padding:19px}.hqModeArt{width:34px}.hqModes button{gap:8px;min-height:72px;padding:10px;font-size:15px}
+ .hqModes button>svg{display:none}.hqModes small{font-size:12px}
+ .hqCopy{max-width:75%}.hqHeroActions button{padding:10px 12px;font-size:14px}
+ .hqSettings .hqJump{gap:8px}
+ .hqApp .hqGroupTitle .sub{font-size:13px}
+ #hqStage .dev{grid-template-columns:minmax(0,1fr)}
+ #hqStage .deck .flex button{padding-inline:8px}
+ #hqStage .bar{display:grid;grid-template-columns:1fr 1fr}#hqStage #swap{grid-column:1/-1}
+ #hqStage .deck h1{font-size:35px}#hqStage .deck p{font-size:16px}
+ .hqStrip h2{font-size:22px}
+}
+@container space (max-width:380px){
+ .hqModes button{flex-direction:column;align-items:start;padding:11px 13px}
+ .hqModes small{display:none}.hqRecord{width:60%;left:96%;top:39%}.hqHeroActions{gap:6px}.hqHeroActions svg{display:none}
+ .hqScenes button{font-size:14px}.hqGroupTitle .sub{display:none}
+}
+@media(max-width:1090px){
+ body.hqApp,body.hqApp.withPlayer{--rail:100px;--pad:17px}
+ #hqNav{padding-inline:7px;gap:2px}#hqNav .branding{font-size:16px;gap:3px}#hqNav .branding svg{display:none}
+ #hqNav button{flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;min-height:50px;text-align:center;padding:5px 2px}
+ #hqNav button svg{width:21px;height:21px}.hqTabList{gap:3px}
+ #hqCount{position:absolute;right:4px;top:1px}
+ #hqPlayer #hqTime{display:none}.hqPlayKeys,.hqRightKeys{gap:0}
+}
+@media(max-width:940px){
+ .hqApp.withPlayer #localDock{left:var(--rail);width:calc(100% - var(--rail));height:var(--videoH);padding:0 var(--pad) 8px;align-content:start}
+ body.hqApp.withPlayer{--dock:0px;--videoH:clamp(330px,39dvh,445px)}
+ .hqApp.withPlayer #localDock .hqLocal{height:calc(var(--videoH) - 13px)}
+ #hqClock{display:none}#hqPlayer #hqVolume{display:none}
+}
+@media(max-width:730px){
+ body.hqApp,body.hqApp.withPlayer{--rail:0px;--pad:13px;--gap:12px;--top:65px;--bottom:76px;--navh:68px;padding:var(--navh) 0 0}
+ .hqApp #hqNav{inset:0 0 auto 0;height:var(--navh);width:100%;padding:6px 8px;flex-flow:row nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-bottom:1px solid var(--line);background:#191622}
+ #hqNav .branding{display:none}.hqTabList{display:flex;flex:none;gap:3px}#hqNav button{flex:none;padding:5px 9px;min-width:64px;min-height:55px;white-space:nowrap}
+ .hqApp.withPlayer #localDock{top:calc(var(--navh) + var(--top))}
+ .hqHeadTools{gap:6px}#hqTop{gap:6px}
+ #hqTop h1{font-size:23px}#hqModeMenu{font-size:13px;padding:0 9px;gap:5px}.hqHeadTools button{min-width:42px;min-height:45px}
+ #hqActiveMode{gap:6px}#hqTop .hqHeadTools svg{width:19px}
+ #hqPlayer{grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding-inline:10px}
+ #hqPlayer #hqNow{gap:7px}#hqPlayer .hqCoverArt{width:40px}
+ .hqTrack span{font-size:12px}.hqTrack b{font-size:14px}
+ #hqPlayer button{min-width:42px}
+ #hqPlayer #hqPlay{min-width:46px;width:46px;height:46px;min-height:46px}
+ #hqPlayer #hqQueue{padding-inline:9px;font-size:13px;gap:4px}
+ #hqPlayer #hqMute{display:none}
+ #modal .hqModes button{min-height:62px;font-size:15px;padding:8px}
+ #modal .hqModes button small,#modal .hqModes button>svg{display:none}
+ #modal .hqModes .hqModeArt{width:31px}
+ .hqInvite .flex button{flex-grow:1;font-size:15px}
+}
+@media(max-width:480px){
+ #hqTop #fillScreen,#hqModeMenu #hqActiveMode svg{display:none}#hqTop h1{font-size:21px}#hqPlayer #hqPrev{display:none}
+ #hqPlayer #hqNow .hqCoverArt{display:none}#hqPlayer #hqNow{padding-left:4px}
+}
+@media(max-height:730px) and (min-width:731px){
+ body.hqApp,body.hqApp.withPlayer{--top:66px;--bottom:73px}
+ .hqTabList{gap:2px}#hqNav button{min-height:45px}
+ .hqHero{min-height:214px;gap:16px;padding:21px}.hqScreens.hqCard{padding-block:13px}
+ .hqGroupTitle{margin:16px 0 12px}.hqModes button{min-height:72px}.hqHomeLinks{margin-top:12px}
+ .hqApp .hqHomeLinks .hqJump{padding-block:10px}
+}
+@media(max-height:715px) and (max-width:940px){
+ body.hqApp.withPlayer{overflow-y:auto}.withPlayer #screen.desk{min-height:calc(var(--videoH) + 380px)}
+ .hqApp.withPlayer #localDock{position:absolute}
+}
 </style></head>
 <body>
 <div id="localDock" hidden></div>
@@ -1806,12 +2178,14 @@ function updateMeters(){
    txt('device'+i,r.view?'Live lineup':msg.rev===desk.lanes[r.lane].rev&&msg.notice?msg.notice:r.muted?'Muted video':'Video + audio')
  }
  displayWatchStatus();
+ hqMeters();
  txt('nowState',!l.q.length?'Karaoke':l.blocked?'Unavailable · replace video':!l.q[0].id?'Pick a video':!clients[t]?(localOutput(t)?'Ready in HQ':'Ready to pair'):ok&&rep.notice?rep.notice:l.play?'Starting…':'Ready')
 }
 function draw(){
+ const keepScroll=$('hqScroll')?.scrollTop||0;
  const l=lane(),now=l.q[0],mode=desk.mode,saved=now&&desk.stars.some(s=>s.id===now.id&&s.title===now.title&&s.singer===now.singer);
  const modes=[['stage','Video + lineup'],['mirror','Mirror'],['split','Separate'],['watch','Entertainment']];
- root.innerHTML=hostRail()+'<header>'+brand('HQ')+'<div class="flex hostActions">'+button('fillScreen',document.fullscreenElement?'Window':'Full screen','ghost','expand')+button('sleepHQ','Rest','ghost','moon')+button('add','Add singer','accent','plus')+'</div></header>'+
+ root.innerHTML=hqShell()+'<div id="hqScroll"><section id="hqPane"></section><section id="hqStage" hidden>'+hostRail()+
  '<div class="bar">'+modes.map(([m,label])=>button(m,label,'',null,'aria-pressed="'+(mode===m)+'"')).join('')+
  (mode==='split'?tvNames.map((n,i)=>button('lane'+i,n,'role',null,'aria-pressed="'+(desk.active===i)+'"')).join(''):button('swap',(localOutput(desk.lead)?'HQ':tvNames[desk.lead])+(mode==='watch'?' karaoke':' audio'),'role','swap'))+'</div>'+
  '<div class="deskGrid"><div class="stack"><section class="deck">'+art()+'<div class="spread"><small id="nowState">Karaoke</small>'+
@@ -1824,7 +2198,7 @@ function draw(){
  '<div class="dev">'+device(0)+device(1)+'</div><div class="spread wrap"><button id="auto" aria-pressed="'+l.auto+'">Auto-next '+(l.auto?'on':'off')+'</button>'+button('help','TV setup','ghost','tv')+'</div></div>'+
  '<div class="stack">'+(mode==='watch'?watchSummary():'')+'<section class="card"><div class="spread"><h2>'+(mode==='split'?tvNames[desk.active]+' queue':'Up next')+'</h2><span class="count">'+Math.max(0,l.q.length-1)+'</span></div>'+
  (l.q.length<2?'<div class="blank">'+ico('mic')+'<h3>The next spot is open</h3><p>Add a singer to keep the music going.</p></div>':l.q.slice(1).map((t,j)=>'<div class="line"><span class="num">'+two(j+1)+'</span><div class="grow"><strong>'+escapeText(t.singer)+'</strong><span class="sub">'+escapeText(t.title)+'</span></div>'+(!t.id?button('pick'+j,'Pick video','ghost'):'')+button('edit'+j,'','','more','aria-label="Manage song '+(j+1)+'"')+'</div>').join(''))+
- '<div class="flex wrap">'+button('more','Add singer','grow ghost','plus')+''+button('listen','Preview songs','ghost grow','music')+'</div>'+ (l.q.length?button('clearList','Clear queue','full ghost'):'')+'</section></div></div><div class="foot"><span class="sub" id="storageLabel">'+(bridge?'HQ connected · Main queue on USB':'Queue saved in this browser')+'</span>'+button('exitHost',bridge?'Return to HQ':'End session','ghost')+'</div>';
+ '<div class="flex wrap">'+button('more','Add singer','grow ghost','plus')+''+button('listen','Preview songs','ghost grow','music')+'</div>'+ (l.q.length?button('clearList','Clear queue','full ghost'):'')+'</section></div></div><div class="foot"><span class="sub" id="storageLabel">'+(bridge?'HQ connected · Main queue on USB':'Queue saved in this browser')+'</span>'+button('exitHost',bridge?'Return to HQ':'End session','ghost')+'</div></section></div>'+hqTransport();
  bindRail();bindTransport();click('listen',()=>choose(-1,'Preview'));
  click('ytAccount',()=>ytAccount());click('requests',requestPanel);click('changeSide',()=>watchPanel());click('watchMenu',watchMenu);click('openProvider',openProvider);click('watchRemote',()=>tvPad(1-desk.lead));click('watchPair',()=>pairPanel(1-desk.lead));
  click('clearList',()=>ask('Clear this queue?','This stops the current song. Saved picks and the other queue stay available.','Clear this queue',()=>{l.q=[];l.history=[];touch(l,false);commit()}));
@@ -1846,7 +2220,7 @@ function draw(){
  l.q.slice(1).forEach((_,j)=>{click('edit'+j,()=>manageTrack(j+1));click('pick'+j,()=>choose(j+1))});
  click('exitHost',()=>ask('End TV playback?','Both screens will disconnect. Your queue stays saved.','End playback',()=>{drop(0);drop(1);hostExit()}));
  click('help',tvHelp);
- updateMeters()
+ bindHQ();$('hqScroll').scrollTop=keepScroll;updateMeters()
 }
 function manageTrack(index){
  const l=lane(),item=l.q[index];if(!item)return;
@@ -1873,7 +2247,7 @@ function incoming(i,c,m){
  if(!m||clients[i]!==c||typeof m!=='object')return;
  c.seen=Date.now();if(m.type==='pong')return;
  const r=role(desk,i),l=desk.lanes[r.lane];
- if(r.watch&&m.type==='watchStatus'){reports[i]={ready:true,opened:m.opened===true,canOpen:m.canOpen===true&&!c.panel};displayWatchStatus();return}
+ if(r.watch&&m.type==='watchStatus'){reports[i]={ready:true,opened:m.opened===true,canOpen:m.canOpen===true&&!c.panel};displayWatchStatus();hqMeters();return}
  if(r.view||m.lane!==r.lane||m.rev!==l.rev||m.id!==l.q[0]?.id||!['tick','ended','error'].includes(m.type))return;
  reports[i]={...m,notice:String(m.notice||'').slice(0,40)};
  if(m.type==='error')toast(tvNames[i]+': '+String(m.notice||'Try a different video.').slice(0,65));
@@ -2205,18 +2579,18 @@ function lyricsFromTrack(track){
  const artist=(track.channel||'').replace(/\s*(?:- Topic|VEVO)$/i,'').trim();
  return (artist&&!normal(title).includes(normal(artist))?title+' '+artist:title).slice(0,205)
 }
-function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',format='lyrics',album=-1,request=null,position=0,returnTo=null){
+function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',format='lyrics',album=-1,request=null,position=0,returnTo=null,musicOnly=false){
  format=songFormat(format);
  const l=lane(),old=l.q[index],tabs=['YouTube','Playlists','All','Saved','Country','Pop','Rock','Duets','Link'];
  const term=prior||(old&&(!old.id||l.blocked===old.id)?old.title:'');
- modal(old?'Choose replacement':request?'Song for '+request.name:tab==='Preview'?'Preview songs':'Add a singer',
+ modal(old?'Choose replacement':request?'Song for '+request.name:musicOnly?'Add music':tab==='Preview'?'Preview songs':'Add a singer',
  '<div class="flex query">'+field('query','Song, artist or YouTube link',220,term)+button('kb','Keys','ghost')+button('findYT','Search YouTube','youtube','play')+'</div>'+
  '<div class="tabs">'+tabs.map((t,j)=>button('filter'+j,t==='All'?'Picks':t)).join('')+'</div>'+
  '<div class="spread wrap" id="ytbar">'+formatButtons()+button('ytSetup','My YouTube','tune ghost')+'</div>'+
  '<div id="results" aria-live="polite"></div><div class="flex wrap" id="linkRow">'+button('paste','Use a YouTube link','ghost grow')+'</div><div id="keys" class="kb" hidden></div>',returnTo);
  const query=$('query'),results=$('results');
  let revision=0,pending='',resume=position;
- const back=()=>choose(index,tab,query.value,format,album,request,resume,returnTo);
+ const back=()=>choose(index,tab,query.value,format,album,request,resume,returnTo,musicOnly);
  const setup=()=>ytAccount(false,back);
  function signInForSearch(){
   results.innerHTML='<p id="searchLoginNote" role="status">Connect once for search, playlists and guest requests. Guests never sign in.</p>'+button('searchLogin',ownerYT.connectLabel(),'accent full','play');
@@ -2283,7 +2657,7 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',format='lyri
    hits.forEach((t,j)=>{click('hit'+j,()=>pick(t));click('preview'+j,()=>{resume=results.scrollTop;youtubePreview(t,pick,back)})});
    if(fromList)hits.forEach((t,j)=>click('lyricMatch'+j,()=>{
      resume=results.scrollTop;
-     choose(index,'YouTube',lyricsFromTrack(t),'lyrics',-1,request,0,back);
+     choose(index,'YouTube',lyricsFromTrack(t),'lyrics',-1,request,0,back,musicOnly);
      $('findYT').click()
    }));
    click('moreYT',()=>find(data))
@@ -2342,6 +2716,7 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',format='lyri
  }
  function pick(t){
   if(results.isConnected)resume=results.scrollTop;
+  if(musicOnly&&!old&&!request)return queueMusic(t);
   const requireName=!t.title||!t.artist;
   modal('Who’s singing?',(requireName?(t.channel?'<p class="sub">YouTube · '+escapeText(t.channel)+' · Edit the title for your lineup.</p>':'')+field('customTitle','Song title',73,lineupTitle(t)):'<h3>'+escapeText(t.title)+'</h3><p>'+escapeText(t.artist)+'</p>')+
    field('who','Singer or duo',28,old?.singer||request?.name||t.singer||'')+
@@ -2776,12 +3151,15 @@ function removeSuggestion(req){
 }
 function refreshInbox(){
  if($('requests'))$('requests').innerHTML=ico('crowd')+(suggestions.length?'Guests · '+suggestions.length:'Guests');
- const inbox=$('inbox');if(!inbox)return;
- inbox.innerHTML=suggestions.map((r,j)=>'<div class="line wrap"><div class="grow"><strong>'+escapeText(r.title)+'</strong><span class="sub">'+escapeText(r.name+' · '+(r.service==='karaoke'?r.channel||'Karaoke':serviceBy(r.service).name))+'</span></div>'+(r.id?button('gPreview'+j,'Preview','ghost','play'):'')+button('review'+j,r.service==='karaoke'?r.id?'Add to queue':'Pick video':'Review','accent')+button('dismiss'+j,'Dismiss','ghost')+'</div>').join('')||'<p class="blank">No suggestions yet. Invite guests to send their picks.</p>';
+ hqMeters();renderInbox($('inbox'),'');if(hqTab==='guests')renderInbox($('hqInbox'),'hq_')
+}
+function renderInbox(inbox,prefix){
+ if(!inbox)return;
+ inbox.innerHTML=suggestions.map((r,j)=>'<div class="line wrap"><div class="grow"><strong>'+escapeText(r.title)+'</strong><span class="sub">'+escapeText(r.name+' · '+(r.service==='karaoke'?r.channel||'Karaoke':serviceBy(r.service).name))+'</span></div>'+(r.id?button(prefix+'gPreview'+j,'Preview','ghost','play'):'')+button(prefix+'review'+j,r.service==='karaoke'?r.id?'Add to queue':'Pick video':'Review','accent')+button(prefix+'dismiss'+j,'Dismiss','ghost')+'</div>').join('')||'<p class="blank">No suggestions yet. Invite guests to send their picks.</p>';
  suggestions.forEach((r,j)=>{
-  click('dismiss'+j,()=>removeSuggestion(r));
-  click('gPreview'+j,()=>youtubePreview(r,()=>reviewSong(r),requestPanel));
-  click('review'+j,()=>{
+  click(prefix+'dismiss'+j,()=>removeSuggestion(r));
+  click(prefix+'gPreview'+j,()=>youtubePreview(r,()=>reviewSong(r),prefix?closeModal:requestPanel));
+  click(prefix+'review'+j,()=>{
    if(r.service==='karaoke')return reviewSong(r);
    if(desk.mode!=='watch')watchPanel(requestPanel,()=>customShow(r));else customShow(r)})
  })
@@ -2804,6 +3182,7 @@ function stopGuests(){
  clearTimeout(s.timer);
  for(const c of s.connections){c.finding?.abort();send(c,{type:'closed'});try{c.close()}catch{}}
  try{s.peer.destroy()}catch{}
+ if(hqTab==='guests')refreshHQ()
 }
 function acceptSuggestion(m,now,client){
  if(m?.type!=='suggest'||!(m.service==='karaoke'?validShow({service:'yt',title:m.title}):validShow(m))||typeof m.name!=='string'||!m.name.trim()||m.name.length>28||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(m.name))return 'invalid';
@@ -2841,15 +3220,16 @@ function invitePanel(){
  click('copyLink',async()=>{try{await navigator.clipboard.writeText(url);toast('Guest link copied')}catch{toast('Scan the code with a phone instead.')}});
  click('endInvites',()=>{stopGuests();requestPanel()})
 }
-async function openInvite(){
+async function openInvite(source){
  if(invites?.peer.open)return invitePanel();
  if(guestStarting)return;
  stopGuests();guestStarting=true;
- const b=$('guestLink');b.disabled=true;b.textContent='Connecting…';
- const fail=()=>{stopGuests();if(b.isConnected)requestPanel();toast('Could not open invitations. Check your network and try again.')};
+ const b=source?.id==='hqInvite'?source:$('guestLink');if(!b){guestStarting=false;return}b.disabled=true;b.textContent='Connecting…';
+ const direct=b.id==='hqInvite';
+ const fail=()=>{stopGuests();if(direct&&hqTab==='guests')refreshHQ();else if(b.isConnected)requestPanel();toast('Could not open invitations. Check your network and try again.')};
  try{
   await peerLibrary();
-  if(!b.isConnected||!guestStarting){guestStarting=false;return}
+  if((!direct&&!b.isConnected)||!guestStarting){guestStarting=false;return}
   const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   const peer=new Peer('fierce-watch-'+key);
   const s=invites={peer,key,connections:new Set(),timer:null,cache:new Map(),working:0,count:0,shared:null};
@@ -2858,7 +3238,9 @@ async function openInvite(){
    if(s!==invites||!guestStarting)return;
    clearTimeout(s.timer);guestStarting=false;
    s.timer=setTimeout(()=>{if(s===invites){stopGuests();if($('endInvites'))requestPanel();toast('Guest link expired. Make a new QR code to reopen.')}},21600000);
-   if(b.isConnected)invitePanel();else if($('guestLink'))requestPanel()
+   const visible=b.isConnected;
+   if(hqTab==='guests')refreshHQ();
+   if(visible)invitePanel();else if($('guestLink'))requestPanel()
   });
   peer.on('connection',c=>guestConnection(s,c));
   peer.on('error',()=>{if(s===invites&&guestStarting)fail()});
@@ -2924,19 +3306,19 @@ function tvHelp(){
 // FIERCE HQ's touch shell is independent of the TV and guest surfaces.
 Object.assign(icons,{moon:'M20.5 15A9 9 0 0 1 9 3.5 9.1 9.1 0 1 0 20.5 15Z',phone:'M7 2.5h10a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1M11 18.5h2',crowd:'M3 20v-1a6 6 0 0 1 12 0v1M9 10a3.5 3.5 0 1 1 0-7 3.5 3.5 0 1 1 0 7M16 4a3 3 0 0 1 0 6M17 13q5 1 5 7',library:'M4 4v16M9 4v16M14 5l5-1 3 15-5 1z'});
 function initApp(){
+ getLooks();
  document.body.classList.add('hqApp');document.title='FIERCE HQ';
  if(!$('manifestHQ')){
   const manifest=document.createElement('link');manifest.id='manifestHQ';manifest.rel='manifest';manifest.href='hq.webmanifest';document.head.append(manifest)
  }
  click('wakeHQ',wakeHost);
- document.addEventListener('fullscreenchange',()=>{const b=$('fillScreen');if(b)b.innerHTML=ico('expand')+(document.fullscreenElement?'Window':'Full screen')});
+ document.addEventListener('fullscreenchange',()=>{const b=$('fillScreen');if(b)b.setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen')});
  document.addEventListener('keydown',e=>{if(resting){e.preventDefault();e.stopPropagation();wakeHost()}},true)
 }
 function hostRail(){
- return '<nav class="rail" aria-label="HQ tools">'+button('homePane','Stage','','mic','aria-current="page"')+button('libraryYT','Playlists','','library')+button('saved','Saved','','heart')+button('roomsPane','Screens','','tv')+button('requests',suggestions.length?'Guests · '+suggestions.length:'Guests','','crowd')+button('ytAccount','YouTube','','play')+'</nav>'
+ return '<div class="stageActions">'+button('add','Add singer','accent','plus')+button('libraryYT','Playlists','','library')+button('saved','Saved','','heart')+button('roomsPane','Screens','','tv')+button('requests',suggestions.length?'Guests · '+suggestions.length:'Guests','','crowd')+'</div>'
 }
 function bindRail(){
- click('homePane',()=>{root.scrollTop=0;window.scrollTo({top:0,behavior:'smooth'})});
  click('libraryYT',()=>imports.length?choose(-1,'Playlists','','lyrics',imports.length===1?0:-1):ownerYT.live()?ownerYT.browse():ytAccount());
  click('roomsPane',()=>{
   modal('Screens','<p>Choose a screen to pair, refresh or disconnect. You can also play on this device inside HQ.</p>'+
@@ -2974,12 +3356,15 @@ function restHost(){
    for(const [i,c] of clients.entries()){
     const r=role(desk,i),l=desk.lanes[r.lane];if(c?.panel&&!r.view&&l.play)touch(l,false,l.sec)
    }
+   enterHQRest()
+ })
+}
+function enterHQRest(){
    sync();broadcast();draw();resting=true;
    restFull=!document.fullscreenElement&&!!document.documentElement?.requestFullscreen;
    if(restFull)document.documentElement.requestFullscreen().catch(()=>{restFull=false});
    if(!clients.some(Boolean))wakeRequest?.release?.().catch(()=>{});
    $('wakeHQ').hidden=false;root.inert=true;$('localDock').inert=true;$('wakeHQ').focus({preventScroll:true})
- })
 }
 function wakeHost(){
  if(!resting)return;
@@ -3052,7 +3437,7 @@ async function linkedPlaylist(id,signal){
  }
 }
 function musicId(code){return 'fhq-playlist-v1-'+code}
-function openImports(){choose(-1,'Playlists','','lyrics',0)}
+function openImports(){choose(-1,'Playlists','','lyrics',0,null,0,null,hqTab==='music')}
 async function linkMusic(back,open=openImports){
  modal('Connect your phone','<div id="musicStatus" class="stack" role="status"><p>Making your private QR code…</p></div>',back);
  const box=$('musicStatus'),key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -3677,6 +4062,623 @@ function meterDeck(t,l,ok,rep){
  txt('level',available&&level!==null?level+'%':'—');
  $('retrySong').hidden=!issue;$('startHint').hidden=!issue;
  if(issue)txt('startHint',clients[t]?.panel?'Tap Play directly in the HQ video player.':'Some TVs require a first Play on the TV.')
+}
+
+// Dashboard controls share HQ's existing player, room clients and queues.
+// Rendering and meter updates must never issue playback or routing commands.
+const avLayouts=[
+ ['stage','Video + lineup','Singer on one, queue on the other','M3 5h13v14H3zM7 9l5 3-5 3zM19 7h3m-3 5h3m-3 5h3'],
+ ['mirror','Mirror','Same song, one audio source','M2 6h9v12H2zM14 6h8v12h-8zM5 12h3m9 0h2'],
+ ['split','Separate','Two independent queues','M3 4h7v16H3zM14 4h7v16h-7zM6 8h1m10 7h1'],
+ ['watch','Entertainment','Karaoke on one, a show on the other','M3 5h18v12H3zM9 21h6M10 9l4 2-4 2z']
+];
+function avIcon(path){
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>'
+}
+function avPicture(i){
+ // A pair of original mini landscapes in the room's colors.
+ const sky=i?'#ff977d':'#a887fb',ink=i?'#602756':'#343073';
+ return '<svg aria-hidden="true" class="avPicture" viewBox="0 0 128 86">'+
+  '<defs><linearGradient id="avSky'+i+'" x1="0" y1="0" x2=".15" y2="1"><stop stop-color="'+sky+'"/><stop offset="1" stop-color="'+(i?'#ffe0a2':'#ebb2e6')+'"/></linearGradient></defs>'+
+  '<rect x="3" y="4" width="122" height="71" rx="7" fill="#100e1b" stroke="#ffffff3d"/><path d="M38 82h52m-36-6-3 6m23-6 3 6" stroke="#ffffff87" stroke-linecap="round" stroke-width="3"/>'+
+  '<rect x="8" y="9" width="112" height="61" rx="3" fill="url(#avSky'+i+')"/>'+
+  (i?'<circle cx="84" cy="39" r="17" fill="#ffefb5"/><path d="M8 48L30 36l13 8 7-4 17 10 53-6v24H8" fill="#d45c70"/><path d="M8 53h112v15H8z" fill="#975074"/><path d="M76 55h21m-31 4h25m-14 4h20" stroke="#ffd28f" stroke-width="1.8"/><path d="M8 45q22 7 44 23H8zm112-9q-17 6-24 32h24z" fill="'+ink+'"/>':
+   '<circle cx="40" cy="30" r="12" fill="#fff0cf"/><path d="M8 42l13-7 30 13 27-22 42 22v20H8" fill="#8354ca"/><path d="M8 51l19-6 20 8 36-13 37 12v16H8" fill="#5b419c"/><path d="M8 48q49 22 78 6l34-9v23H8" fill="'+ink+'"/><path d="M100 14v8m-4-4h8m-40 3v6m-3-3h6" stroke="#fff4df" stroke-width="1.5"/>')+
+  '<path d="M8 67h112" stroke="#110e20" stroke-width="6"/></svg>'
+}
+function avSource(i){
+ return clients[i]?.panel?'HQ player':tvNames[i]+' TV'
+}
+function avRole(i){
+ const r=role(desk,i);
+ if(r.watch)return 'Entertainment';
+ if(r.view)return 'Singer lineup';
+ if(r.muted)return 'Mirror · silent';
+ if(desk.mode==='split')return 'Own queue';
+ return 'Video + audio'
+}
+function avConnection(i){
+ if(clients[i]?.panel)return 'HQ player';
+ if(clients[i]?.open)return 'Paired';
+ return ticket(hostSlot(i))?'Reconnecting':'Not paired'
+}
+function avRoom(i){
+ const linked=!!clients[i]?.open,local=!!clients[i]?.panel,name=tvNames[i];
+ return '<section class="avRoom avSide'+i+'"><div class="avRoomHead"><div><span class="avPill'+(linked?' avLinked':'')+'">'+avConnection(i)+'</span>'+
+  '<h3>'+name+' TV</h3><p>'+(i?'55″ · Fire TV':'85″ · Google TV')+'</p></div>'+avPicture(i)+'</div>'+
+  '<div class="avAssignment">'+ico(role(desk,i).watch?'tv':role(desk,i).view?'list':'mic')+'<span>'+avRole(i)+'</span>'+
+  (local?'<span class="avDim">On Surface</span>':'')+'</div>'+
+  '<div class="avRow">'+button('avRoom'+i,local?'Switch screen':linked?'TV options':'Pair '+name,linked?'avSoft':'avPrimary','tv')+
+  (bridge?button('avRemote'+i,'Remote','avSoft',null,'aria-label="'+name+' TV remote"'):'')+'</div></section>'
+}
+function avLayout(){
+ const split=desk.mode==='split',watch=desk.mode==='watch';
+ return '<section class="avBox"><div class="avHeading"><h3>Screen layout</h3>'+
+  (split?'<div class="avRow">'+tvNames.map((name,i)=>button('avLane'+i,name,'avSoft',null,'aria-pressed="'+(i===desk.active)+'" aria-label="Control '+name+' queue"')).join('')+'</div>':
+   button('avSwap',watch?'Switch sides':desk.mode==='mirror'?'Switch audio':'Switch sides','avLink','swap'))+'</div>'+
+  '<div class="avLayout">'+avLayouts.map(([key,name,caption,path])=>'<button type="button" id="avMode'+key+'" aria-pressed="'+(desk.mode===key)+'">'+avIcon(path)+'<b>'+name+'</b><span>'+caption+'</span></button>').join('')+'</div></section>'
+}
+function avWatch(){
+ const watch=desk.mode==='watch',t=1-desk.lead,list=choices(desk.services);
+ const name=providerName(serviceBy(desk.watch.service));
+ return '<section class="avBox"><div class="avHeading"><h3>'+(watch?avSource(t)+' · Entertainment':'What to watch')+'</h3>'+button('avServices','My services','avLink')+'</div>'+
+  (watch?'<div class="avPick"><div><b>'+escapeText(desk.watch.title)+'</b><p id="avPickStatus" role="status"></p></div>'+
+   (!clients[t]?button('avWatchPair','Pair '+tvNames[t],'avPrimary','tv'):clients[t].panel?button('avWatchPair','Switch screen','avSoft','tv'):button('avOpen','Open '+name,'avPrimary','play','disabled'))+'</div>':'')+
+  '<div class="avProviders">'+list.map(p=>'<button type="button" id="avSvc'+p.key+'" style="--avTone:'+p.tone+'"><span>'+escapeText(p.parent?providerName(p):p.key==='yttv'?'Live guide':'Streaming')+'</span><b>'+escapeText(p.name)+'</b></button>').join('')+'</div>'+
+  '<div class="avRow">'+button('avTitle','Choose a title','avSoft','plus')+button('avRequests','Guest requests','avSoft','crowd')+'</div></section>'
+}
+function avAudioCard(i){
+ const r=role(desk,i),live=!!clients[i]?.open,local=localOutput(i)&&!r.view&&!r.muted;
+ const name=local?'HQ player':avSource(i),showLevel=live&&!r.view&&!r.muted;
+ const reason=r.watch?'Use the TV remote for streaming volume.':r.view?'This screen shows the singer lineup.':r.muted?'Mirror sends sound to one player.':local?'Play a song in HQ to adjust its volume.':'Pair the TV to control this player.';
+ return '<section class="avRoom avSide'+i+'"><div class="avHeading"><div><span class="avLabel">'+tvNames[i]+' · '+avRole(i)+'</span><h3>'+name+'</h3></div>'+
+  (showLevel?'<strong id="avLevel'+i+'" class="avValue">—</strong>':'<span class="avSpeaker">'+avIcon('M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6')+'</span>')+'</div>'+
+  (showLevel?'<p class="avTrack" id="avTrack'+i+'"></p><div class="avMeter" aria-hidden="true"><i id="avFill'+i+'"></i></div>'+
+    '<div class="avAdjust">'+button('avDown'+i,'−','avSoft',null,'aria-label="Lower '+name+' volume" disabled')+button('avMute'+i,'Mute','avSoft',null,'aria-label="Mute '+name+'" aria-pressed="false"')+button('avUp'+i,'+','avSoft',null,'aria-label="Raise '+name+' volume" disabled')+'</div>':
+    '<p class="avWhy">'+reason+'</p>')+
+  '<div class="avRow">'+(local&&!live?button('avLocal'+i,'Show player','avSoft','play'):button('avRoom'+i,live?'Screen options':'Pair '+tvNames[i],'avSoft','tv'))+
+   (bridge?button('avRemote'+i,'Remote','avSoft',null,'aria-label="'+tvNames[i]+' TV remote"'):'')+'</div></section>'
+}
+function avView(tab){
+ const audio=tab==='audio';
+ return '<div class="avPage" id="'+(audio?'avAudioView':'avTVView')+'"><div class="avRooms">'+[0,1].map(audio?avAudioCard:avRoom).join('')+'</div>'+
+  (audio?'<section class="avBox"><div class="avHeading"><h3>Sound output</h3>'+(desk.mode==='mirror'?button('avSwap','Switch audio','avLink','swap'):'')+'</div>'+
+    '<div class="avTip">'+ico('music')+'<p>Volume here controls the YouTube player. Adjust the speaker, TV and microphones separately.</p></div>'+
+    '<div class="avTip">'+ico('mic')+'<p>For karaoke, pair the onn. speaker with the device playing the music and plug the JBL mic receiver into the speaker.</p></div></section>':
+    avLayout()+avWatch())+
+  '<div class="avFooter"><p>'+(bridge?'Use Remote to control the TV through FIERCE OS.':'TV remotes are available in the Surface dashboard with FIERCE OS 2.3.')+'</p>'+
+   button('avGuide','Homestead setup','avLink','tv')+'</div></div>'
+}
+function avMeters(){
+ if($('avTVView')&&desk.mode==='watch'&&$('avPickStatus')){
+  const i=1-desk.lead,c=clients[i],s=reports[i],name=providerName(serviceBy(desk.watch.service));
+  const msg=!c?.open?'Pair to display this pick':c.panel?'Show the phone QR in the player':s.opened?'Continue in the TV app':!s.ready?'Waiting for the TV':s.canOpen?'Ready to open':'Refresh FIERCE TV to launch from HQ';
+  const label=name+' · '+msg;
+  if($('avPickStatus').textContent!==label)txt('avPickStatus',label);
+  if($('avOpen'))$('avOpen').disabled=!c?.open||!!c.panel||!s.ready||!s.canOpen||!!s.opened
+ }
+ if(!$('avAudioView'))return;
+ for(let i=0;i<2;i++){
+  const node=$('avLevel'+i);if(!node)continue;
+  const r=role(desk,i),l=desk.lanes[r.lane],s=reports[i],song=l.q[0];
+  const enabled=!!clients[i]?.open&&!r.view&&!r.muted;
+  const ready=enabled&&!!song&&s.rev===l.rev&&s.id===song.id&&s.lane===r.lane;
+  const level=ready?volumeOf(i):null,quiet=!!roomMix[i].quiet;
+  const title=song?song.title:'Play a song to adjust the volume.';
+  if($('avTrack'+i).textContent!==title)txt('avTrack'+i,title);
+  const value=level===null?'—':level+'%';
+  if(node.textContent!==value){
+   node.textContent=value;$('avFill'+i).style.width=(level||0)+'%'
+  }
+  $('avDown'+i).disabled=level===null||level<=0;
+  $('avUp'+i).disabled=level===null||level>=100;
+  const mute=$('avMute'+i),action=quiet?'Unmute':'Mute';
+  mute.disabled=!enabled;
+  if(mute.textContent!==action){
+   mute.textContent=action;mute.setAttribute('aria-label',action+' '+avSource(i));mute.setAttribute('aria-pressed',String(quiet))
+  }
+  $('avFill'+i).style.opacity=quiet?'.35':'1'
+ }
+}
+function avBind(tab){
+ const pass=id=>{const b=$(id);if(b&&!b.disabled)b.onclick?.()};
+ for(let i=0;i<2;i++){
+  click('avRoom'+i,()=>pairPanel(i));
+  click('avRemote'+i,()=>{if(bridge)tvPad(i)});
+  click('avLocal'+i,()=>{if(localAvailable(i))openLocalScreen(i)});
+  click('avLane'+i,()=>pass('lane'+i));
+  for(const [key,amount] of [['Down',-5],['Up',5],['Mute',0]]){
+   click('av'+key+i,()=>{adjustMix(i,amount);avMeters()})
+  }
+ }
+ click('avGuide',()=>launchGuide());
+ click('avSwap',()=>{
+  if(desk.mode==='watch')return watchPanel();
+  if(!clients[1-desk.lead]?.open)return pairPanel(1-desk.lead);
+  pass('swap')
+ });
+ if(tab==='tv'){
+  for(const [key,name] of avLayouts)click('avMode'+key,()=>{
+   if(key===desk.mode)return;
+   if(key==='watch')return watchPanel();
+   if(desk.mode==='split'&&desk.lanes[1].play)return ask('Switch to '+name+'?','The outside queue will pause. Both queues stay saved.','Switch layout',()=>pass(key));
+   pass(key)
+  });
+  click('avWatchPair',()=>pairPanel(1-desk.lead));
+  click('avOpen',openProvider);
+  click('avServices',()=>servicePanel(closeModal));
+  click('avRequests',requestPanel);
+  const pick=action=>desk.mode==='watch'?action():watchPanel(null,action);
+  click('avTitle',()=>pick(()=>customShow()));
+  for(const p of choices(desk.services))click('avSvc'+p.key,()=>pick(()=>sendShow({service:p.key,title:p.name})))
+ }
+ avMeters()
+}
+
+// Party tools are host-only. Their state lives outside the media queue and player.
+const funTools=(()=>{
+ const h=escapeText;
+ const press=active=>'aria-pressed="'+active+'"';
+ const menus=['Duet roulette','Charades','Crowd vote'];
+ let game=0,duet=[],added=[],ignored=new Set();
+ const key=name=>name.trim().replace(/\s+/g,' ').toLowerCase();
+ const short=(s,n)=>s.slice(0,n).replace(/[\uD800-\uDBFF]$/,'').trim();
+ const duoName=([a,b])=>short(a,25-Math.min(13,b.length))+' & '+short(b,25-Math.min(12,a.length));
+ function names(){
+  const roster=new Map();
+  for(const name of [...added,...lane().q.map(t=>t.singer),...desk.recent]){
+   if(!name||!key(name)||key(name)==='music'||roster.has(key(name))||name.includes(' & '))continue;
+   roster.set(key(name),name.trim())
+  }
+  return [...roster.values()]
+ }
+ const available=()=>names().filter(n=>!ignored.has(key(n)));
+ function shuffle(items){
+  const out=items.slice();
+  for(let i=out.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]
+  }
+  return out
+ }
+ function drawDuo(){
+  const pool=shuffle(available());if(pool.length<2)return;
+  if(pool.length>2&&duet.includes(pool[0])&&duet.includes(pool[1]))pool[1]=pool[2];
+  duet=pool.slice(0,2);refreshHQ()
+ }
+ function addPlayer(){
+  modal('Add a player',field('funName','First name or nickname',28)+'<p id="funHint" role="status">This adds a name to the game only.</p><div id="keys" class="kb"></div>'+button('funSave','Add player','accent','plus'));
+  const input=$('funName');
+  if(window.innerWidth>700){input.inputMode='none';keyboard(input)}
+  const save=()=>{
+   const name=input.value.trim().replace(/\s+/g,' ');
+   if(!name||name.includes(' & ')||key(name)==='music'){txt('funHint','Enter a different nickname.');return}
+   if(names().some(n=>key(n)===key(name))&&!ignored.has(key(name))){txt('funHint','That player is already in the draw.');return}
+   if(!added.some(n=>key(n)===key(name)))added.unshift(name);
+   ignored.delete(key(name));duet=[];closeModal();refreshHQ()
+  };
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save()}};
+  click('funSave',save);input.focus()
+ }
+ const prompts=[
+  'Riding a mechanical bull','Directing a marching band','Trying to catch a crawfish','Singing into a hairbrush',
+  'Landing a plane','Chasing a runaway shopping cart','Throwing Mardi Gras beads','Carrying a huge birthday cake',
+  'Tripping over a microphone cord','Getting stuck in a sleeping bag','Hitting a home run','Walking a very strong dog',
+  'Paddling a sinking canoe','Waiting for the beat to drop','Catching a football in slow motion','Taking a family selfie',
+  'Dodging a mosquito','Untangling Christmas lights','Walking on hot sand','Playing air guitar',
+  'Changing a flat tire','Losing your keys','Performing a magic trick','Being chased by a bee'
+ ];
+ const polls=[
+  ['Sing lead','Play the drums'],['Front row at a concert','Backstage after the show'],['Beach bonfire','Cabin in the mountains'],
+  ['Gumbo','Jambalaya'],['Only country for a year','Only pop for a year'],['Dance battle','Karaoke showdown'],
+  ['Home game','Road trip with the team'],['Time travel','Teleportation'],['Cook for everyone','Clean up afterward'],
+  ['Know every lyric','Nail every dance move'],['Sunrise fishing','Midnight swim'],['Throw a parade','Ride in the parade']
+ ];
+ let deck=shuffle(prompts),shown=false,turn=0,scores=[0,0];
+ let ballots=shuffle(polls),votes=[0,0];
+ function advance(cards,source){
+  let previous=cards.shift();if(cards.length)return;
+  cards.push(...shuffle(source.filter(t=>t!==previous)),previous)
+ }
+ function scorePoint(win){
+  if(!shown||scores.includes(5))return;
+  if(win)scores[turn]++;
+  shown=false;turn=1-turn;advance(deck,prompts);refreshHQ()
+ }
+ function sparkle(){
+  return '<path d="m29 21 4 14 14 4-14 4-4 14-4-14-14-4 14-4zm126 75 3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff1d5"/><circle cx="153" cy="30" r="4" fill="#fff"/><circle cx="24" cy="96" r="3" fill="#fff"/>'
+ }
+ function gameArt(){
+  const mic=(x,angle,c)=>'<g transform="translate('+x+' 68) rotate('+angle+')"><path d="M-13-6 13-6 8 58Q0 64-8 58Z" fill="'+c+'"/><path d="M-11 6H11M-10 13H10M-8 48H8" stroke="#452464" stroke-width="4"/><circle cy="-24" r="24" fill="'+c+'" stroke="#35154f" stroke-width="3"/><path d="M-20-37H20M-23-28H23M-23-19H23M-20-10H20M-10-44V-4M0-48V0M10-44V-4" stroke="#35154f" stroke-width="2" opacity=".65"/></g>';
+  return '<svg class="funArt" viewBox="0 0 180 150" aria-hidden="true"><circle cx="90" cy="75" r="64" fill="#fff" opacity=".07"/>'+mic(66,-28,'#ff9cae')+mic(114,28,'#9cf7d9')+sparkle()+'</svg>'
+ }
+ function roulette(){
+  const list=names(),count=available().length;
+  if(duet.some(n=>!list.includes(n)))duet=[];
+  return '<section class="funPanel"><div class="funHero"><div><small>Duet roulette</small>'+
+   '<h2 aria-live="polite">'+(duet.length?duet.map(h).join(' <span>+</span> '):'Who’s singing together?')+'</h2>'+
+   '<p>'+(count<2?'Add two different players to draw a pair.':'Draw from your singers or add friends below.')+'</p></div>'+gameArt()+'</div>'+
+   '<div class="funBody"><div class="funRow">'+button('funDraw',duet.length?'Draw again':'Draw a pair','funPrimary','swap',count<2?'disabled':'')+
+   (duet.length?button('funSong','Choose a duet','funMint','music'):'')+'</div>'+
+   '<div class="funRow"><h3>In the draw · '+count+'</h3>'+button('funAdd','Add player','funGhost','plus')+'</div>'+
+   (list.length?'<div class="funChips">'+list.map((name,i)=>button('funName'+i,name,'','',press(!ignored.has(key(name))))).join('')+'</div><p>Tap a name to sit out or rejoin.</p>':'<p>Singers from this queue and recent turns appear here automatically.</p>')+'</div></section>'
+ }
+ function charades(){
+  const finished=scores.includes(5);
+  return '<section class="funPanel"><div class="funHero"><div><small>Charades · First to 5</small><h2 aria-live="polite">'+(finished?'Team '+(scores[0]===5?'A':'B')+' wins!':shown?h(deck[0]):'Team '+(turn?'B':'A')+' is up')+'</h2>'+
+   '<p>'+(finished?'Play again with a fresh deck.':shown?'Act it out without speaking. Your team gets one guess.':'Face the screen toward the actor before revealing the card.')+'</p></div></div>'+
+   '<div class="funBody"><div class="funScores">'+scores.map((score,i)=>'<div class="'+(!finished&&turn===i?'funActive':'')+'">Team '+(i?'B':'A')+'<b>'+score+'</b></div>').join('')+'</div><div class="funRow">'+
+   (finished?button('funRestart','Play again','funPrimary','swap'):shown?button('funPoint','Got it · +1','funMint')+button('funPass','Pass','funGhost'):button('funShow','Reveal card','funPrimary','play'))+'</div></div></section>'
+ }
+ function vote(){
+  const sum=votes[0]+votes[1];
+  return '<section class="funPanel"><div class="funHero"><div><small>Crowd vote</small><h2>Which would you pick?</h2><p>Read both options aloud. Tap once for each raised hand.</p></div></div>'+
+   '<div class="funBody"><div class="funVotes">'+ballots[0].map((label,i)=>'<div><button type="button" class="funVote" id="funVote'+i+'"><span>'+h(label)+'</span><b>'+votes[i]+'</b></button>'+
+    button('funUndo'+i,'Undo vote','funGhost','',votes[i]?'aria-label="Undo vote for '+h(label)+'"':'disabled')+'</div>').join('')+'</div>'+
+   '<div class="funRow"><strong aria-live="polite">'+(!sum?'Ready to vote':votes[0]===votes[1]?'It’s a tie!':h(ballots[0][Number(votes[1]>votes[0])])+' leads')+'</strong>'+button('funNext','Next vote','funPrimary','next')+'</div></div></section>'
+ }
+ function games(){
+  return '<div class="funChoices" role="group" aria-label="Choose a game">'+menus.map((label,i)=>button('funGame'+i,label,'','',press(i===game))).join('')+'</div>'+[roulette,charades,vote][game]()
+ }
+ function play(){
+  menus.forEach((_,i)=>click('funGame'+i,()=>{game=i;refreshHQ()}));
+  if(game===0){
+   click('funDraw',drawDuo);click('funAdd',addPlayer);
+   names().forEach((name,i)=>click('funName'+i,()=>{
+    const id=key(name);if(ignored.has(id))ignored.delete(id);else ignored.add(id);duet=[];refreshHQ()
+   }));
+   click('funSong',()=>{if(duet.length===2)choose(-1,searchReady()?'YouTube':'Duets','','lyrics',-1,{name:duoName(duet)})})
+  }else if(game===1){
+   click('funShow',()=>{shown=true;refreshHQ()});
+   click('funPoint',()=>scorePoint(true));click('funPass',()=>scorePoint(false));
+   click('funRestart',()=>{deck=shuffle(prompts);scores=[0,0];turn=0;shown=false;refreshHQ()})
+  }else{
+   for(const i of [0,1]){
+    click('funVote'+i,()=>{votes[i]++;refreshHQ()});
+    click('funUndo'+i,()=>{if(votes[i])votes[i]--;refreshHQ()})
+   }
+   click('funNext',()=>{advance(ballots,polls);votes=[0,0];refreshHQ()})
+  }
+ }
+ // Liquid measures use US fluid ounces. Include ice separately from the batch.
+ const drinks=[
+  ['Fierce Fizz','Tropical & bright','#ffc773',[[4,'Pineapple juice'],[4,'Ginger ale'],[.5,'Lime','lime']],
+   'Squeeze the lime into the juice. Pour over ice and top with ginger ale just before serving.'],
+  ['Berry blush','Tart & sparkling','#ff7799',[[3,'Cranberry juice'],[2,'Orange juice'],[3,'Sparkling water']],
+   'Mix the juices in a chilled pitcher. Divide over ice and finish with sparkling water.'],
+  ['Mint cooler','Cool & crisp','#83edbf',[[6,'Lemonade'],[2,'Club soda'],[4,'Mint','leaf']],
+   'Gently press the mint into the lemonade. Serve over ice with a splash of club soda.'],
+  ['Bayou sunset','Peach & tea','#ff9b71',[[5,'Unsweetened iced tea'],[2,'Peach nectar'],[.5,'Lemon juice']],
+   'Stir the chilled tea and peach nectar together. Add the lemon juice and pour over fresh ice.'],
+  ['Midnight lime','Cola & cherry','#cba1ff',[[6,'Cola'],[1,'Tart cherry juice'],[.5,'Lime','lime']],
+   'Squeeze the lime over ice. Add the cherry juice, then slowly pour the cola down the side of each glass.']
+ ];
+ let recipe=0,serves=1;
+ const quantity=n=>n%1?(Math.floor(n)||'')+'½':String(n);
+ function measure(n,unit){
+  const v=n*serves;
+  if(unit==='lime')return quantity(v)+(v<=1?' lime':' limes');
+  if(unit==='leaf')return v+' leaves';
+  return v>=8&&v%4===0?quantity(v/8)+(v===8?' cup':' cups'):quantity(v)+' fl oz'
+ }
+ function glass(color){
+  return '<svg class="funArt" viewBox="0 0 180 150" aria-hidden="true"><circle cx="92" cy="75" r="67" fill="'+color+'" opacity=".15"/>'+
+   '<path d="M86 87 115 14H144" stroke="#ffcedd" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M51 52H130L120 136H61Z" fill="#fff" fill-opacity=".16" stroke="#fff4e6" stroke-width="3"/>'+
+   '<path d="M57 71Q76 66 92 71T124 71L116 131H65Z" fill="'+color+'"/><path d="M63 81 82 78 85 96 66 99ZM91 89 101 70 119 79 108 98Z" fill="#fff" fill-opacity=".55"/>'+
+   '<g fill="#fff9dc"><circle cx="72" cy="113" r="3"/><circle cx="91" cy="104" r="4"/><circle cx="106" cy="115" r="2.5"/></g>'+
+   '<circle cx="60" cy="47" r="22" fill="#bcf1aa" stroke="#85d480" stroke-width="3"/><path d="M60 28V66M41 47H79M47 34 73 60M47 60 73 34" fill="none" stroke="#fff8ce" stroke-width="2.5"/>'+sparkle()+'</svg>'
+ }
+ function bar(){
+  const [name,flavor,color,ingredients,method]=drinks[recipe];
+  return '<div class="funBar"><div class="funMenu" role="group" aria-label="House drinks">'+drinks.map(([title,tone,tint],i)=>
+   '<button type="button" id="funMix'+i+'" style="--tint:'+tint+'" '+press(i===recipe)+'><i></i><span>'+h(title)+'<em>'+h(tone)+'</em></span></button>').join('')+'</div>'+
+   '<section class="funPanel"><div class="funHero funDrink" style="--drink:'+color+'"><div><small>Alcohol-free</small><h2>'+h(name)+'</h2><p>'+h(flavor)+' · Serve over ice</p></div>'+glass(color)+'</div>'+
+   '<div class="funBody"><div class="funRow"><h3>Servings</h3><div class="funStep">'+button('funLess','−','','','aria-label="One fewer serving" '+(serves<=1?'disabled':''))+'<b aria-live="polite">'+serves+'</b>'+button('funMore','+','','','aria-label="One more serving" '+(serves>=24?'disabled':''))+'</div></div>'+
+   '<div class="funSizes">'+[1,4,8,12].map(n=>button('funSize'+n,'For '+n,'','',press(serves===n))).join('')+'</div>'+
+   '<dl class="funIngredients">'+ingredients.map(([n,item,u])=>'<div><dt>'+h(item)+'</dt><dd>'+measure(n,u)+'</dd></div>').join('')+'</dl><p>'+h(method)+'</p></div></section></div>'
+ }
+ function mix(){
+  drinks.forEach((_,i)=>click('funMix'+i,()=>{recipe=i;refreshHQ()}));
+  function set(value){serves=Math.max(1,Math.min(24,value));refreshHQ()}
+  click('funLess',()=>set(serves-1));click('funMore',()=>set(serves+1));
+  for(const n of [1,4,8,12])click('funSize'+n,()=>set(n))
+ }
+ return {games,play,bar,mix}
+})();
+function funView(tab){return '<div class="fun">'+(tab==='bar'?funTools.bar():funTools.games())+'</div>'}
+function funBind(tab){if(tab==='bar')funTools.mix();else funTools.play()}
+
+// Screens come and go inside the host. The independent media dock and peer
+// sessions are owned by the host for its entire lifetime, never by a tab.
+Object.assign(icons,{
+ hqHome:'M3 10 12 3l9 7v10H15v-7H9v7H3Z',
+ hqGame:'M8 6h8q4 0 5 7l1 4q-1 5-6-1H8q-5 6-6 1l1-4q1-7 5-7M6 11h4M8 9v4M15 12h.2M18 10h.2',
+ hqBar:'M3 5h18l-9 10-9-10M12 15v6M7 21h10M7 9h10M15 8l4-6',
+ hqLight:'M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9zM10 21h4M12 17v-6m-2-2 2 2 2-2',
+ hqAudio:'M5 4v10m0 4v2M12 4v3m0 4v9M19 4v8m0 4v4M3 14h4v4H3zM10 7h4v4h-4zM17 12h4v4h-4z',
+ hqGear:'M10 2h4l.8 3 2 1L20 5l2 4-2.2 2v2l2.2 2-2 4-3.2-1-2 1-.8 3h-4l-.8-3-2-1L4 19l-2-4 2.2-2v-2L2 9l2-4 3.2 1 2-1zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ hqSun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5',
+ hqParty:'M3 21l5-14 9 9-14 5M6 14l4 4M13 8q5-6 0-6M16 11q5-4 6 0M18 6l3-3M5 3h1M20 17h1M10 4v1',
+ hqBall:'M3 20Q1 1 21 3q2 19-18 17Z M9 15l6-6M9 12l3 3M12 9l3 3M4 11l8 8M13 4l7 7',
+ hqFight:'M8 20l-4-7c-2-4 1-5 3-2V6a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v2a1.8 1.8 0 0 1 3 2l-1 5-3 5H8Zm0-3h11M11 5v4M15 5v4M19 7v3',
+ hqMovie:'M3 9h18v12H3zM3 9 2 5l18-4 1 4zM7 4l3 3M13 3l3 3M10 13l5 2-5 3z',
+ hqBed:'M3 6v15m0-4h18v4m0-4v-6q0-2-3-2h-6v8M3 11h9M6 8h3',
+ hqChevron:'m9 5 7 7-7 7',hqDown:'m6 9 6 6 6-6',hqTick:'m5 12 4 4L19 6',
+ hqVol:'M3 9h4l6-5v16l-6-5H3zM16 9q3 3 0 6M19 6q6 6 0 12',
+ hqMuted:'M3 9h4l6-5v16l-6-5H3zM17 10l5 5m0-5-5 5',
+ hqSearch:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
+ hqDisc:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 11q1-4 5-5M18 13q-1 4-5 5'
+});
+const hqTabs=[
+ ['home','Home','hqHome'],['karaoke','Karaoke','mic'],['music','Music','music'],['tv','TV & Video','tv'],['games','Party Games','hqGame'],
+ ['bar','Bar','hqBar'],['smart','Smart Home','hqLight'],['audio','Audio','hqAudio'],['guests','Guests','crowd'],['settings','Settings','hqGear']
+];
+const hqModes=[
+ ['everyday','Everyday','hqSun','#ffca78','Home dashboard'],
+ ['party','Party','hqParty','#ff8cbe','Music & guests'],
+ ['karaoke','Karaoke','mic','#c9a0ff','Singers & queue'],
+ ['game','Game Day','hqBall','#72dfba','Football & live TV'],
+ ['fight','Fight Night','hqFight','#ff897d','UFC & sports'],
+ ['movie','Movie Night','hqMovie','#86bbff','Streaming apps'],
+ ['rest','Rest','moon','#a6a0ff','Dim the screen'],
+ ['goodnight','Goodnight','hqBed','#94d9e6','Wrap up the night']
+];
+let hqTab='home',hqMode='everyday';
+const hqTabInfo=()=>hqTabs.find(t=>t[0]===hqTab);
+const hqModeInfo=()=>hqModes.find(m=>m[0]===hqMode);
+const hqOn=(id,on)=>{const b=$(id);if(!b)return;if(on)b.setAttribute('aria-current','page');else b.removeAttribute?.('aria-current')};
+const hqBtn=(id,icon,label,cls='')=>button(id,'',cls,icon,'aria-label="'+escapeText(label)+'" title="'+escapeText(label)+'"');
+const hqTap=id=>{const b=$(id);if(b&&!b.disabled)b.onclick?.()};
+const hqText=(id,v)=>{const e=$(id);if(e&&e.textContent!==String(v))e.textContent=v};
+function hqShell(){
+ return '<nav id="hqNav" aria-label="HQ sections">'+brand('HQ')+'<div class="hqTabList">'+hqTabs.map(([id,name,icon])=>
+  '<button id="hqTab_'+id+'" type="button" '+(hqTab===id?'aria-current="page"':'')+'>'+ico(icon)+'<span>'+name+'</span>'+(id==='guests'?'<i id="hqCount" hidden></i>':'')+'</button>'
+ ).join('')+'</div>'+button('ytAccount','YouTube','','play')+'</nav>'+
+ '<div id="hqTop"><h1 id="hqTitle">'+hqTabInfo()[1]+'</h1><div class="hqHeadTools"><time id="hqClock"></time>'+
+ '<button id="hqModeMenu" aria-label="Choose mode"><span id="hqActiveMode"></span>'+ico('hqDown')+'</button>'+
+ hqBtn('sleepHQ','moon','Rest')+hqBtn('fillScreen','expand','Full screen')+'</div></div>'
+}
+function hqTransport(){
+ const l=lane(),s=l.q[0],active=!!s&&l.play;
+ const title=s?s.title:'Nothing playing',label=s?(s.singer||s.artist||'Music'):'Add a song to get started';
+ const cover=s?.id&&ID.test(s.id)?'<img alt="" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg">':ico('hqDisc');
+ return '<section id="hqPlayer" aria-label="Playback controls">'+
+ '<button id="hqNow" aria-label="Open queue"><span class="hqCoverArt">'+cover+'</span><span class="hqTrack"><b>'+escapeText(title)+'</b><span id="hqBy">'+escapeText(label)+'</span></span></button>'+
+ '<div class="hqPlayKeys">'+hqBtn('hqPrev','back','Previous song')+hqBtn('hqPlay',active?'pause':'play',active?'Pause':s?'Play':'Choose music')+hqBtn('hqNext','next','Next song')+'</div>'+
+ '<div class="hqRightKeys"><span id="hqTime"></span>'+hqBtn('hqMute','hqVol','Mute')+hqBtn('hqVolume','hqAudio','Audio controls')+
+ '<button id="hqQueue" aria-label="Queue, '+l.q.length+' songs">'+ico('list')+'<b>'+l.q.length+'</b></button></div>'+
+ '<div id="hqProgress"><div id="hqElapsed"></div></div></section>'
+}
+function hqMeters(){
+ if(!$('hqPlayer'))return;
+ const t=currentTV(),l=lane(),rep=reports[t],s=l.q[0];
+ const ready=!!clients[t]?.open,ok=!!s&&rep.id===s.id&&rep.lane===desk.active&&rep.rev===l.rev;
+ const duration=ok&&rep.duration>0?rep.duration:0;
+ const time=s?timeText(l.sec)+(duration?' / '+timeText(duration):''):'';
+ hqText('hqTime',time);
+ const bar=$('hqElapsed');if(bar?.style)bar.style.width=(duration?Math.min(100,l.sec/duration*100):0)+'%';
+ const mute=$('hqMute');
+ if(mute){
+  const quiet=!!roomMix[t].quiet;
+  mute.disabled=!ready;
+  if(mute.hqQuiet!==quiet){mute.hqQuiet=quiet;mute.innerHTML=ico(quiet?'hqMuted':'hqVol');mute.setAttribute('aria-label',quiet?'Unmute':'Mute');mute.setAttribute('title',quiet?'Unmute':'Mute')}
+ }
+ const now=new Date();
+ hqText('hqClock',now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));
+ hqText('hqCount',suggestions.length);
+ if($('hqCount'))$('hqCount').hidden=!suggestions.length;
+ hqText('hqInviteCount',invites?.peer.open?invites.connections.size+' connected':'Requests closed');
+ hqText('hqPartyCount',suggestions.length?'Review requests ('+suggestions.length+')':'Invite guests');
+ if(hqTab==='tv'||hqTab==='audio')avMeters()
+}
+function bindHQ(){
+ for(const [tab] of hqTabs)click('hqTab_'+tab,()=>switchHQ(tab));
+ click('hqModeMenu',modeMenu);
+ click('hqPlay',()=>{if(!lane().q.length&&hqTab!=='karaoke')musicSearch();else playPause()});
+ click('hqPrev',()=>hqTap('prev'));click('hqNext',()=>hqTap('next'));
+ $('hqPrev').disabled=!lane().history.length||lane().q.length>=600;
+ $('hqNext').disabled=!lane().q.length;
+ click('hqNow',()=>switchHQ(lane().q.length?'karaoke':'music'));click('hqQueue',()=>switchHQ('karaoke'));
+ click('hqVolume',()=>switchHQ('audio'));click('hqMute',()=>adjustMix(currentTV(),0));
+ refreshHQ()
+}
+function switchHQ(tab){
+ if(resting||!hqTabs.some(x=>x[0]===tab))return;
+ if($('cover')&&!$('cover').hidden)closeModal();
+ hqTab=tab;refreshHQ();
+ const scroll=$('hqScroll');if(scroll)scroll.scrollTop=0;
+ if($('hqPane'))$('hqPane').scrollTop=0
+}
+function refreshHQ(){
+ const pane=$('hqPane');if(!pane)return;
+ const stage=hqTab==='karaoke';
+ $('hqStage').hidden=!stage;pane.hidden=stage;
+ hqText('hqTitle',hqTabInfo()[1]);
+ for(const [id] of hqTabs)hqOn('hqTab_'+id,hqTab===id);
+ const m=hqModeInfo();$('hqActiveMode').innerHTML=ico(m[2])+m[1];
+ $('hqActiveMode').style?.setProperty?.('--modeColor',m[3]);
+ if(stage)pane.innerHTML='';
+ else if(hqTab==='home'){pane.innerHTML=hqHome();bindHome()}
+ else if(hqTab==='music'){pane.innerHTML=musicView();bindMusic()}
+ else if(hqTab==='audio'||hqTab==='tv'){
+  pane.innerHTML=(hqTab==='tv'?watchShortcuts():'')+avView(hqTab);avBind(hqTab);if(hqTab==='tv')bindWatchShortcuts()
+ }else if(hqTab==='games'||hqTab==='bar'){pane.innerHTML=funView(hqTab);funBind(hqTab)}
+ else if(hqTab==='guests'){pane.innerHTML=hqGuests();bindGuestsHQ()}
+ else if(hqTab==='smart'){pane.innerHTML=smartView();bindSmart()}
+ else if(hqTab==='settings'){pane.innerHTML=settingsView();bindSettings()}
+ hqMeters()
+}
+function modeCards(prefix='hqMode_'){
+ return '<div class="hqModes">'+hqModes.map(([id,name,symbol,color,hint])=>
+ '<button type="button" id="'+prefix+id+'" style="--tone:'+color+'" aria-pressed="'+(hqMode===id)+'"><span class="hqModeArt">'+ico(symbol)+'</span><span><b>'+name+'</b><small>'+hint+'</small></span>'+(hqMode===id?ico('hqTick'):'')+'</button>').join('')+'</div>'
+}
+function bindModes(prefix='hqMode_'){for(const [id] of hqModes)click(prefix+id,()=>hqModeAction(id))}
+function modeMenu(){modal('Choose a mode',modeCards('hqPickMode_'));bindModes('hqPickMode_')}
+function hqModeAction(mode){
+ if(!hqModes.some(x=>x[0]===mode)||resting)return;
+ if(mode==='rest')return restHost();
+ if(mode==='goodnight')return goodnightHQ();
+ hqMode=mode;hqLook=mode;
+ if(mode==='game'||mode==='fight'||mode==='movie')return switchHQ('tv');
+ switchHQ(mode==='karaoke'?'karaoke':'home')
+}
+function goodnightHQ(){
+ modal('Goodnight','<p>Pause both HQ queues, close the guest link and darken the Surface. The queues stay saved. Separate streaming apps and home devices stay as they are.</p>'+
+ button('hqConfirmNight','End the night','accent','hqBed')+button('hqCancelNight','Keep hosting','ghost'));
+ click('hqCancelNight',closeModal);
+ click('hqConfirmNight',()=>{
+  stopGuests();
+  for(const l of desk.lanes)if(l.play)touch(l,false,l.sec);
+  hqMode='everyday';hqLook='everyday';switchHQ('home');enterHQRest()
+ })
+}
+function watchShortcuts(){
+ const picks={game:['nfl','yttv'],fight:['ufc','espn'],movie:['netflix','prime','plus','disney']}[hqMode];
+ if(!picks)return '';
+ const m=hqModeInfo(),available=choices(desk.services).filter(p=>picks.includes(p.key));
+ return '<section class="hqStrip" style="--tone:'+m[3]+'"><div>'+ico(m[2])+'<h2>'+m[1]+'</h2></div><div class="flex wrap">'+
+ available.map(p=>button('hqPick_'+p.key,p.name,'','tv')).join('')+button('hqPickSettings','Services','ghost','hqGear')+'</div></section>'
+}
+function bindWatchShortcuts(){
+ const back=()=>{closeModal();refreshHQ()};
+ click('hqPickSettings',()=>servicePanel(back));
+ for(const p of choices(desk.services))click('hqPick_'+p.key,()=>{
+   const prepare=()=>sendShow({title:p.name,service:p.key});
+   if(desk.mode==='watch')prepare();else watchPanel(back,prepare)
+ })
+}
+
+function hqVinyl(){
+ return '<div class="hqSleeve" aria-hidden="true"><div class="hqOrbit"></div><div class="hqRecord"><div class="hqLabel">'+
+ '<svg viewBox="0 0 100 100" fill="none"><path id="labelArc" d="M14 50a36 36 0 0 1 72 0"/><text fill="currentColor" text-anchor="middle" font-size="11" font-weight="900" letter-spacing="2"><textPath href="#labelArc" startOffset="50%">FIERCE HQ</textPath></text><path d="M28 70h44M35 75h30" stroke="currentColor" stroke-width="1.5"/></svg></div></div>'+
+ '<svg class="hqSpark" viewBox="0 0 240 210" fill="currentColor"><path d="M31 32q3 21 20 23-17 3-20 23-2-20-20-23 18-2 20-23m34-22q2 12 12 14-10 1-12 14-2-13-12-14 10-2 12-14m123 139q2 22 24 24-22 2-24 24-3-22-24-24 21-2 24-24"/></svg></div>'
+}
+function hqHome(){
+ const l=lane(),s=l.q[0],party=hqMode==='party',count=l.q.length;
+ const headline=party?'Party time':s?escapeText(s.title):'Set the vibe';
+ const line=party?'Invite friends to pick songs and shows.':s?escapeText([s.singer,s.artist].filter(Boolean).join(' · ')):'Choose a track or put a singer on deck.';
+ const hero='<section class="hqHero">'+hqVinyl()+'<div class="hqCopy"><small>'+ico(party?'hqParty':s?'music':'hqDisc')+(party?'Party mode':s?l.play?'Now playing':'Up first':'Music & karaoke')+'</small>'+
+ '<h2>'+headline+'</h2><p>'+line+'</p></div><div class="hqHeroActions">'+
+ (party?'<button id="hqPartyInvite" class="white">'+ico('crowd')+'<span id="hqPartyCount">Invite guests</span></button>':
+ button('hqHeroSearch',s?'View queue':'Find music','white',s?'list':'hqSearch'))+
+ button('hqHeroSinger',party?'Party games':'Add singer','hqGlass',party?'hqGame':'mic')+'</div></section>';
+ const tv='<section class="hqCard hqScreens"><div class="spread"><h2>Screens</h2>'+button('hqRooms','Manage','hqTextButton')+'</div>'+
+ tvNames.map((name,i)=>{
+  const c=clients[i],local=c?.panel;
+  const title=local?'Here in HQ':name+' TV';
+  const desc=local?'Surface player':i?'Outdoor · Fire TV':'Indoor · Google TV';
+  return '<button class="hqRow" id="hqRoom'+i+'"><span class="hqSymbol">'+ico('tv')+'</span><span class="grow"><b>'+title+'</b><span class="sub">'+desc+'</span></span><span class="hqPair '+(c?.open?'connected':'')+'">'+(c?.open?'Connected':'Pair')+'</span></button>'
+ }).join('')+'</section>';
+ return '<div class="hqLead">'+hero+tv+'</div><div class="hqGroupTitle"><h2>Modes</h2><span class="sub">Choose your setup</span></div>'+modeCards()+
+ '<div class="hqHomeLinks">'+
+ hqJump('hqQuickMusic','music','Music',count?count+' in queue':'Search YouTube')+
+ hqJump('hqQuickGuests','crowd','Guests',suggestions.length?suggestions.length+' pending':'Manage requests')+
+ hqJump('hqQuickAudio','hqAudio','Audio',localOutput(currentTV())?'Here in HQ':tvNames[currentTV()]+' TV')+'</div>'
+}
+function bindHome(){
+ bindModes();
+ click('hqHeroSearch',()=>lane().q.length?switchHQ('karaoke'):musicSearch());
+ click('hqHeroSinger',()=>hqMode==='party'?switchHQ('games'):choose());
+ click('hqPartyInvite',()=>{switchHQ('guests');if(!suggestions.length)hqTap('hqInvite')});
+ click('hqRooms',()=>switchHQ('tv'));
+ for(const i of [0,1])click('hqRoom'+i,()=>pairPanel(i));
+ for(const [id,tab] of [['Music','music'],['Guests','guests'],['Audio','audio']])click('hqQuick'+id,()=>switchHQ(tab))
+}
+function hqJump(id,symbol,title,caption){
+ return '<button type="button" id="'+id+'" class="hqJump"><span class="hqSymbol">'+ico(symbol)+'</span><span class="grow"><b>'+escapeText(title)+'</b><span class="sub">'+escapeText(caption)+'</span></span>'+ico('hqChevron')+'</button>'
+}
+function musicSearch(tab='YouTube',album=-1){
+ choose(-1,tab,'','lyrics',album,null,0,null,true)
+}
+function queueMusic(track){
+ if(!ID.test(track?.id||''))return toast('Choose a valid YouTube video.');
+ const l=lane();if(l.q.length>=600)return toast('Queue full.');
+ const song={id:track.id,title:lineupTitle(track)||'YouTube music',artist:(track.artist||'').slice(0,90),singer:'Music'};
+ if(!cleanTrack(song))return toast('Choose a different track.');
+ l.q.push(song);commit();toast(l.q.length===1?'Music added. Tap Play when ready.':'Added to the queue.')
+}
+function musicView(){
+ const l=lane(),count=l.q.length;
+ const lists=imports.slice(0,12).map((p,j)=>hqJump('hqImport'+j,'library',p.name,p.items.length+' songs')).join('');
+ return '<div class="hqLead"><section class="hqHero">'+hqVinyl()+'<div class="hqCopy"><small>'+ico('music')+'YouTube</small><h2>Find music</h2><p>Add songs between singers. No singer name needed.</p></div><div class="hqHeroActions">'+
+ button('hqFind','Search','white','hqSearch')+button('hqLink','Paste link','hqGlass','plus')+'</div></section>'+
+ '<section class="hqCard hqLibrary">'+hqJump('hqMyLists','library','Playlists',ownerYT.live()?'Browse YouTube':'Connect YouTube')+
+ hqJump('hqStars','heart','Saved songs',desk.stars.length+' saved')+hqJump('hqYT','play','YouTube',ownerYT.live()?'Connected to HQ':'Host account')+'</section></div>'+
+ (lists?'<div class="hqGroupTitle"><h2>Your playlists</h2></div><div class="hqHomeLinks">'+lists+'</div>':'')+
+ '<div class="hqGroupTitle"><h2>Shared queue · '+count+'</h2>'+button('hqLine','Karaoke','hqTextButton','mic')+'</div>'+
+ (count?'<section class="hqCard hqLine">'+l.q.map((s,j)=>'<button class="hqRow" id="hqMusicRow'+j+'"><span class="hqSymbol">'+(j?j+1:ico(l.play?'play':'music'))+'</span><span class="grow"><b>'+escapeText(s.title)+'</b><span class="sub">'+escapeText(s.singer+(s.artist?' · '+s.artist:''))+'</span></span>'+ico('more')+'</button>').join('')+'</section>':
+ '<div class="hqCard hqEmpty">'+ico('music')+'<p>Music and karaoke share one queue. Your first song will appear here.</p></div>')
+}
+function bindMusic(){
+ click('hqFind',()=>musicSearch());click('hqLink',()=>{musicSearch('Link');hqTap('paste')});
+ click('hqMyLists',()=>ownerYT.live()?ownerYT.browse():ytAccount());
+ click('hqStars',()=>musicSearch('Saved'));click('hqYT',()=>ytAccount());click('hqLine',()=>switchHQ('karaoke'));
+ imports.forEach((p,j)=>click('hqImport'+j,()=>musicSearch('Playlists',j)));
+ lane().q.forEach((s,j)=>click('hqMusicRow'+j,()=>{const at=lane().q.indexOf(s);if(at>=0)manageTrack(at)}))
+}
+function hqGuests(){
+ const live=!!invites?.peer.open;
+ return '<section class="hqInvite hqCard"><div><small class="mint" id="hqInviteCount"></small><h2>'+(live?'Scan to join':'Invite your guests')+'</h2><p>Guests can suggest songs and shows without signing in. You choose what plays.</p>'+
+ '<div class="flex wrap">'+button('hqInvite',live?'Show QR code':guestStarting?'Connecting…':'Create party QR','accent','crowd',guestStarting?'disabled':'')+
+ (live?button('hqCloseInvite','Close link','ghost danger'):'')+button('hqGuestOptions','Request options','ghost','hqGear')+'</div></div>'+
+ (live?qrSVG(TVLINK+'#guest-'+invites.key):'<div class="hqGuestArt">'+ico('crowd')+'</div>')+'</section>'+
+ '<div class="hqGroupTitle"><h2>Requests</h2><span class="sub">'+(searchReady()?'YouTube search ready':'Song titles & picks')+'</span></div><section class="hqCard" id="hqInbox"></section>'
+}
+function bindGuestsHQ(){
+ click('hqInvite',()=>openInvite($('hqInvite')));click('hqGuestOptions',requestPanel);
+ click('hqCloseInvite',()=>{stopGuests();refreshHQ()});renderInbox($('hqInbox'),'hq_')
+}
+function settingsView(){
+ return '<div class="hqSettings"><section class="hqCard"><h2>Accounts & devices</h2>'+
+ hqJump('setYouTube','play','YouTube',ownerYT.live()?'Connected to HQ':'Sign in for playlists and search')+
+ hqJump('setServices','tv','Streaming services',desk.services.map(k=>serviceBy(k)?.name).filter(Boolean).join(' · '))+
+ hqJump('setScreens','tv','Screens & remotes',bridge?'Surface controls available':'Pair FIERCE TV')+
+ hqJump('setPrivacy','hqGear','Privacy & access','Review sharing and Google access')+'</section>'+
+ '<section class="hqCard"><h2>Hosting</h2>'+
+ hqJump('setAdvance','next','Auto-next · '+(lane().auto?'On':'Off'),'Start the next song automatically')+
+ hqJump('setRest','moon','Rest','Darken the screen until you tap')+
+ hqJump('setNight','hqBed','Goodnight','Pause queues and close guest requests')+
+ hqJump('setExit','close',bridge?'Return to Surface launcher':'End session','Stop playback and disconnect screens')+'</section></div>'+
+ '<section class="hqCard hqUpdate"><h3>FIERCE HQ</h3><p>'+ (bridge?'Connected to the Surface launcher. The main queue and saved songs sync to the USB. Use Updates on the launcher for system releases.':'Web dashboard. This browser saves the queue and favorite songs. For the local TV remote, open HQ from the Surface launcher.')+'</p><p>New dashboard releases load when you reopen HQ. Finish playback before reloading.</p></section>'
+}
+function bindSettings(){
+ click('setYouTube',()=>ytAccount());click('setServices',()=>servicePanel(()=>{closeModal();refreshHQ()}));click('setScreens',()=>switchHQ('tv'));
+ click('setPrivacy',()=>privacyPanel(closeModal));click('setAdvance',()=>hqTap('auto'));
+ click('setRest',restHost);click('setNight',goodnightHQ);click('setExit',()=>hqTap('exitHost'))
+}
+// Scene values are local previews only. No network access or simulated
+// security, lighting, lock or climate device status.
+const hqLooks=[
+ ['everyday','Everyday','#ffc47a',82],['party','Party','#ff61b0',95],
+ ['karaoke','Karaoke','#bb83ff',75],['game','Game Day','#70f5c4',85],
+ ['fight','Fight Night','#ff6968',56],['movie','Movie Night','#769aff',24],
+ ['wind','Wind Down','#ff934e',30],['midnight','Midnight','#836eff',12],
+ ['arrive','Arrive Home','#ffd58e',92],['away','Away','#baceec',0],['goodnight','Goodnight','#ff9959',0]
+];
+let hqLook='everyday',hqLevels={};
+function getLooks(){
+ try{const raw=JSON.parse(localStorage.getItem('fierce.scenes.1')||'{}');
+ for(const [id] of hqLooks)if(Number.isInteger(raw?.[id])&&raw[id]>=0&&raw[id]<=100)hqLevels[id]=raw[id]}catch{}
+}
+function smartView(){
+ const look=hqLooks.find(x=>x[0]===hqLook),value=hqLevels[hqLook]??look[3];
+ return '<div class="hqSettings"><section class="hqCard hqLighting"><div class="hqScene" style="--light:'+look[2]+'"><div id="hqGlow" style="opacity:'+value/100+'"></div><small>Lighting preview</small><h2>'+look[1]+'</h2></div>'+
+ '<div class="spread"><label for="hqBrightness">Brightness</label><b id="hqBrightnessLabel">'+value+'%</b></div>'+
+ '<input id="hqBrightness" aria-label="Preview brightness" type="range" min="0" max="100" value="'+value+'">'+
+ '<p class="sub">Adjust and save a lighting preview on this device. No smart lights are connected.</p><div class="flex wrap">'+
+ button('hqSaveLight','Save preview','accent grow')+button('hqDefaultLight','Reset','ghost')+'</div></section>'+
+ '<section class="hqCard"><h2>Scenes</h2><div class="hqScenes">'+hqLooks.map(([k,label,color])=>'<button id="look_'+k+'" aria-pressed="'+(hqLook===k)+'"><i style="background:'+color+'"></i>'+label+'</button>').join('')+'</div></section></div>'+
+ '<section class="hqCard hqUpdate"><h3>Home devices</h3><p>Lights, smart plugs, climate, cameras and security need a compatible device connection. No home commands are sent from these previews.</p></section>'
+}
+function bindSmart(){
+ for(const [id] of hqLooks)click('look_'+id,()=>{hqLook=id;refreshHQ()});
+ const slider=$('hqBrightness');
+ slider.oninput=()=>{hqText('hqBrightnessLabel',slider.value+'%');$('hqGlow').style.opacity=Number(slider.value)/100};
+ function storeLooks(msg){
+  try{localStorage.setItem('fierce.scenes.1',JSON.stringify(hqLevels));toast(msg)}
+  catch{toast('Preview kept for this session only.')}
+ }
+ click('hqSaveLight',()=>{hqLevels[hqLook]=Number(slider.value);storeLooks('Preview saved')});
+ click('hqDefaultLight',()=>{delete hqLevels[hqLook];storeLooks('Preview reset');refreshHQ()})
 }
 
 let lastSecond=-1,finishedKey="",tvPeer=null,channel=null,paired=false,allowed=false,pairTimer=null,seenAt=0,latest=null,player=null,playingKey='',playerReady=false,touched=false,playerLabel='',timerId,screenGen=0,ytLoad;
