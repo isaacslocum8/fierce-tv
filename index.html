@@ -70,6 +70,7 @@ p,.sub{color:var(--muted);overflow-wrap:anywhere}.sub{font-size:.94rem;font-weig
 hr{width:100%;border:none;border-top:1px solid var(--line);margin:6px 0}
 .query button{white-space:nowrap}.youtube{background:#c91c44;color:#fff}.query input{flex:1}
 .tune{min-height:46px;padding:10px 14px;font-size:.92rem}
+.verify{font-size:clamp(21px,5.6vw,43px);letter-spacing:.035em;font-family:monospace;text-align:center;color:var(--mint);font-weight:750}
 .preview{width:100%;aspect-ratio:16/9;min-height:200px;border:none;border-radius:12px;background:#08070f}
 .ytHit{display:flex;align-items:center;border-top:1px solid var(--line);gap:6px;padding:5px 0}
 .ytHit .track{border:0;flex:1;min-width:0;padding:10px 2px;font-size:1em}.ytHit img{object-fit:contain;border-radius:8px;background:#100e1a;flex-shrink:0}.ytHit .sub{overflow-wrap:anywhere}
@@ -88,6 +89,7 @@ select{font:inherit;color:#fff;background:#191626;border:1px solid #514861;borde
 .guest{margin:auto;padding:6vh 16px;max-width:590px}.guest h1{font-size:clamp(34px,7vw,52px)}.guest header{margin-bottom:4vh}.guest .card{background:linear-gradient(150deg,#37215c,#1b192b 60%)}.guest label{display:grid;gap:7px;font-weight:650}.guest #guestNote{color:var(--mint)}
 @media(max-width:1080px){.bar button{padding-inline:10px}.desk header button{padding-inline:.67em}.desk header .flex{gap:6px}}
 @media(max-width:760px){.tiles{grid-template-columns:1fr 1fr}.invite{grid-template-columns:1fr}.qr{max-width:260px}.desk header .flex{flex:1 1 100%}.desk header button{flex:1}.query{flex-wrap:wrap}.query .youtube{flex:1 1 100%}.ytHit .track{flex-wrap:wrap}.ytHit img{width:90px;height:51px}.ytHit .track .grow{flex-basis:100%}.watchHero .copy{width:100%}.watchHero .stadium{opacity:.4}.sidePick{font-size:.94em;gap:6px}.tile{padding:12px}.tv .foot{flex-wrap:wrap}#inbox .line .grow{flex-basis:100%}.tabs button{min-height:44px}.bar .role{width:100%}.bar button{white-space:normal}.tv.playing .foot{flex-wrap:nowrap}}
+@media(min-width:555px) and (max-width:760px){.ytHit .track{flex-wrap:nowrap}.ytHit .track .grow{flex:1 1 0}.ytHit img{width:116px;height:66px}.query{flex-wrap:nowrap}.query .youtube{flex:0 1 auto}}
 @media(max-width:475px){.query .youtube{min-height:46px}.desk header button{flex-basis:46%}.query input{font-size:16px;padding-inline:10px}#modal{gap:10px}#modal .tabs{margin:0 -4px}.sidePick{padding:10px}.kb button{font-size:.78rem;padding:0}.tile b{font-size:1.02em}}
 </style></head>
 <body>
@@ -1783,9 +1785,10 @@ function ytAccount(tv=false,back){
  const login='<a id="loginYT" class="accent" href="https://www.youtube.com/account" target="_blank" rel="noopener noreferrer">Sign in on YouTube '+ico('play')+'</a>';
  modal('YouTube', '<h3>Use your Premium membership</h3><p>Sign in to YouTube in the browser that plays the video. Repeat on each TV, then return here. HQ never asks for your Google password.</p>'+login+
  '<p class="sub">YouTube controls ads. Full Premium covers videos when YouTube recognizes your signed-in account. Music Premium alone doesn’t cover all videos. Embedded playback can depend on YouTube cookies.</p>'+
- (tv?'':'<hr><div class="spread"><h3>Video search</h3><span class="sub">'+(searchKey()?'Key saved':'Setup needed')+'</span></div><p>Search for karaoke videos and pick a version right in HQ. This needs a YouTube Data API key, separate from your membership.</p>'+button('setupSearch',searchKey()?'Manage search key':'Set up search','ghost'))+
+ (tv?'':'<hr><div class="spread"><h3>Video search</h3><span class="sub">'+(searchKey()?'Ready':'Setup needed')+'</span></div><p>Search for a song and pick a video right in HQ. You can pair two of your own devices to copy the search key.</p><div class="flex wrap">'+button('copyYT',searchKey()?'Send search setup':'Receive search setup','accent grow','swap')+button('setupSearch',searchKey()?'Manage search key':'Manual setup','ghost grow')+'</div>')+
  '<div class="flex wrap"><a class="ghost grow" href="https://support.google.com/youtube/answer/7437519" target="_blank" rel="noopener noreferrer">Premium help</a>'+button('privacy','Privacy & terms','ghost grow')+'</div>',back);
  click('privacy',()=>privacyPanel(()=>ytAccount(tv,back)));
+ click('copyYT',()=>transferSetup(!!searchKey()));
  click('setupSearch',()=>searchSetup(()=>ytAccount(tv,back)));
  if(tv)focusTV('loginYT')
 }
@@ -1846,6 +1849,13 @@ async function youtubeRequest(method,params,key,signal){
 function ytText(t){
  return String(t||'').replace(/&(amp|quot|#39|apos|lt|gt|#x27|#x2F|#x26);/gi,s=>({'&amp;':'&','&quot;':'"','&#39;':"'",'&apos;':"'",'&lt;':'<','&gt;':'>','&#x27;':"'",'&#x2f;':'/','&#x26;':'&'}[s.toLowerCase()]||s)).replace(/\s+/g,' ').trim()
 }
+function lineupTitle(t){
+ const title=(t.title||'').trim();
+ if(title.length<=73)return title;
+ const shortened=title.slice(0,72).replace(/[\uD800-\uDBFF]$/,'');
+ const word=shortened.lastIndexOf(' ');
+ return (word>48?shortened.slice(0,word):shortened).trimEnd()+'…'
+}
 async function youtubeSearch(q,pageToken,signal){
  const data=await youtubeRequest('search',{part:'snippet',type:'video',q,videoEmbeddable:'true',videoSyndicated:'true',maxResults:'12',pageToken},searchKey(),signal);
  const items=[];
@@ -1860,6 +1870,105 @@ function youtubePreview(t,pick,back){
  if(!ID.test(t.id))return;
  modal('Preview video','<iframe class="preview" title="YouTube video preview" src="https://www.youtube.com/embed/'+t.id+'?playsinline=1" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><h3>'+escapeText(t.title)+'</h3><p>'+escapeText(t.channel||t.artist||'YouTube')+'</p>'+button('selectVideo','Use this video','accent','plus')+'<a class="ghost" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v='+t.id+'">Open on YouTube</a>',back);
  click('selectVideo',()=>pick(t))
+}
+
+// Optional one-time setup for a second personal host. No TV or guest peer handles keys.
+// Both displays read the receiver's DTLS certificate fingerprint from their own WebRTC connection.
+function receiverFingerprint(c,sender){
+ const pc=c.peerConnection,sdp=(sender?pc?.remoteDescription:pc?.localDescription)?.sdp;
+ const match=sdp?.match(/^a=fingerprint:sha-256 ((?:[0-9a-f]{2}:){31}[0-9a-f]{2})\s*$/im);
+ return match?match[1].replace(/:/g,'').slice(0,12).toUpperCase().match(/.{4}/g).join(' '):''
+}
+function transferSetup(sender){
+ const back=()=>ytAccount();
+ if(sender&&!searchKey())return back();
+ const secret=sender?searchKey():'';
+ modal(sender?'Send search setup':'Receive search setup',
+ '<div class="stack" id="transferBody"></div><p class="sub">Use only your own two devices. This shares the restricted YouTube search key directly between browsers. It does not sign you in to YouTube. Never give this code to a guest.</p>',back);
+ const box=$('transferBody');
+ let peer=null,conn=null,stopped=false,started=false,tag='',sent=false,claimed=false,timer,abort;
+ function stop(){
+  if(stopped)return;
+  stopped=true;clearTimeout(timer);abort?.abort();
+  try{conn?.close()}catch{}
+  try{peer?.destroy()}catch{}
+ }
+ modalCleanup=stop;
+ function fail(msg){
+  if(stopped)return;stop();
+  box.innerHTML='<p role="status">'+escapeText(msg)+'</p>'+button('retryTransfer','Try again','accent');
+  click('retryTransfer',()=>transferSetup(sender))
+ }
+ function complete(){
+  if(stopped)return;
+  const completed=sender?'The other device confirmed that YouTube search works.':'YouTube search is ready here.';
+  box.innerHTML='<h3 class="mint">'+completed+'</h3>'+button('transferDone','Done','accent');
+  if(sender)stop();else{clearTimeout(timer);timer=setTimeout(stop,2400)}
+  click('transferDone',closeModal)
+ }
+ async function start(code){
+  if(started||stopped)return;
+  started=true;
+  box.innerHTML='<p role="status">Opening a private connection…</p>';
+  timer=setTimeout(()=>fail('Setup expired. Use a new code.'),180000);
+  try{
+   await peerLibrary();if(stopped)return;
+   const id='fierce-setup-v1-'+code;
+   peer=sender?new Peer(id):new Peer();
+   peer.on('error',()=>fail('Could not connect. Check the code and your network.'));
+   peer.on('open',()=>{
+    if(stopped||claimed)return;
+    if(sender)box.innerHTML='<p>On your Surface, open Host karaoke, tap YouTube, then Receive search setup. Enter these digits within three minutes.</p><div class="pin">'+code.slice(0,4)+' '+code.slice(4)+'</div><p class="sub">Keep this screen open until you confirm the match.</p>';
+    else connect(peer.connect(id,{serialization:'json',reliable:true}))
+   });
+   if(sender)peer.on('connection',connect);
+   else peer.on('connection',c=>{c.on('open',()=>c.close())})
+  }catch{fail('The pairing service is unavailable. Try again later.')}
+ }
+ function connect(c){
+  if(!c)return fail('This browser could not connect. Use the manual setup option.');
+  if(claimed||stopped){c.on('open',()=>c.close());return}
+  claimed=true;conn=c;
+  c.on('error',()=>fail('The connection was interrupted.'));
+  c.on('close',()=>{if(!sent||sender)fail('The other device disconnected. Check that search works before trying again.')});
+  c.on('open',()=>{
+   if(stopped)return;
+   tag=receiverFingerprint(c,sender);
+   if(!tag)return fail('This browser can’t verify the connection. Use the manual setup option.');
+   box.innerHTML='<h3>Compare both screens</h3><div class="verify">'+tag+'</div>'+
+    (sender?'<p>Check all three groups on your own Surface. If they differ, tap Back. Never send to someone else’s screen.</p>'+button('sendSetup','Codes match · send setup','accent'):
+    '<p>Check that all three groups match on the sending device, then approve there.</p><label class="flex remember"><input type="checkbox" id="rememberCopy">Remember on this private browser</label><p class="sub">Otherwise this tab only. If remembered, pages on this web origin can read the key. Live USB browser data may reset.</p>');
+   if(sender)click('sendSetup',()=>{
+    if(stopped||sent||!c.open||!tag||receiverFingerprint(c,true)!==tag||secret!==searchKey())return fail('Connection changed. Start again.');
+    sent=true;
+    if(!send(c,{type:'setup',key:secret}))return fail('Send failed. Try again.');
+    box.innerHTML='<p>Waiting for the other device to check YouTube…</p>'
+   })
+  });
+  c.on('data',async m=>{
+   if(stopped||!c.open||!tag)return;
+   if(sender){if(sent&&m?.type==='checked')complete();return}
+   if(sent||m?.type!=='setup'||typeof m.key!=='string'||!/^AIza[\w-]{35}$/.test(m.key)||receiverFingerprint(c,false)!==tag)return;
+   sent=true;
+   const remember=!!$('rememberCopy')?.checked;
+   box.innerHTML='<p>Checking with YouTube…</p>';
+   abort=new AbortController();
+   try{
+    await youtubeRequest('videos',{part:'id',id:catalog[0].id},m.key,abort.signal);
+    if(stopped)return;
+    saveSearchKey(m.key,remember);
+    send(c,{type:'checked'});complete()
+   }catch(e){fail(searchError(e))}
+  })
+ }
+ if(sender){start(codeDigits(8));return}
+ let digits='';
+ box.innerHTML='<p>On the device with working search, tap YouTube, then Send search setup. Enter the eight digits here.</p><div id="copyDigits" class="pin">···· ····</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'].map((v,i)=>button('digit'+i,String(v))).join('')+'</div>'+button('pairSetup','Compare screens','accent',null,'disabled');
+ [1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'].forEach((v,i)=>click('digit'+i,()=>{
+  digits=v==='Clear'?'':v==='⌫'?digits.slice(0,-1):(digits+v).slice(0,8);
+  const z=digits.padEnd(8,'·');txt('copyDigits',z.slice(0,4)+' '+z.slice(4));$('pairSetup').disabled=digits.length!==8
+ }));
+ click('pairSetup',()=>{if(digits.length===8)start(digits)})
 }
 
 function keyboard(target,open=true){
@@ -1918,8 +2027,8 @@ function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true){
   }
   if(tab==='YouTube'){
    if(!searchKey()){
-    results.innerHTML='<p>Set up YouTube search once on this host to see thumbnails and choose a video here. Picks, saved songs and links work now.</p>'+button('configure','Set up YouTube search','accent full');
-    click('configure',setup);return
+    results.innerHTML='<p>Connect YouTube search to see thumbnails and choose a version here. Picks, saved songs and links work now.</p><div class="flex wrap">'+button('recvSearch','Receive search setup','accent grow')+button('configure','Manual setup','ghost grow')+'</div>';
+    click('recvSearch',()=>transferSetup(false));click('configure',setup);return
    }
    if(value&&ytLast?.q===searchTerm()&&Date.now()-ytLast.at<900000)return renderYT(ytLast);
    results.innerHTML='<p>'+(value?'Tap Search YouTube for matching videos.':'Enter a title or artist. Karaoke adds “karaoke” to your search. Choose All videos for the exact words you type.')+'</p>';return
@@ -1951,7 +2060,7 @@ function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true){
   const value=query.value.trim();
   if(!value){display();query.focus();return}
   if(videoId(value)&&value.includes('/')){display();return}
-  if(!searchKey())return setup();
+  if(!searchKey())return display();
   const q=searchTerm();
   if(!more&&ytLast?.q===q&&Date.now()-ytLast.at<900000)return display();
   display();
@@ -1989,7 +2098,7 @@ function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true){
  }
  function pick(t){
   const requireName=!t.title||!t.artist;
-  modal('Who’s singing?',(requireName?(t.channel?'<p class="sub">YouTube · '+escapeText(t.channel)+' · Edit the title for your lineup.</p>':'')+field('customTitle','Song title',73,(t.title||'').slice(0,73)):'<h3>'+escapeText(t.title)+'</h3><p>'+escapeText(t.artist)+'</p>')+
+  modal('Who’s singing?',(requireName?(t.channel?'<p class="sub">YouTube · '+escapeText(t.channel)+' · Edit the title for your lineup.</p>':'')+field('customTitle','Song title',73,lineupTitle(t)):'<h3>'+escapeText(t.title)+'</h3><p>'+escapeText(t.artist)+'</p>')+
    field('who','Singer or duo',28,old?.singer||t.singer||'')+
    '<div class="tabs">'+desk.recent.map((s,j)=>button('r'+j,s)).join('')+'</div>'+
    '<div id="keys" class="kb"></div>'+button('join',old?'Save changes':'Add to '+(desk.mode==='split'?tvNames[desk.active]+' ':'')+'queue','accent','plus'),back);
