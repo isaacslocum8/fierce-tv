@@ -176,6 +176,7 @@ body.hqApp{padding-left:var(--rail);overscroll-behavior:none;background:radial-g
 @media(max-height:800px){#modal:has(#pairKeys){gap:7px;padding:14px 20px}#pairKeys button{min-height:46px;padding:5px 10px}#pairInfo,#pairGuide{margin:0;font-size:16px}#modal #connect,#modal #localScreen{min-height:46px;padding:8px}}
 @media(max-height:590px) and (min-width:650px){#modal:has(#pairKeys){display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}#modal:has(#pairKeys) .top{grid-column:span 2}#pairKeys{grid-column:2;grid-row:2/7}}
 #localPad{border:0;width:100%;height:min(580px,72vh);height:min(580px,72dvh);border-radius:14px;background:#1c1929}
+.hqApp #modal details>summary{padding:14px 4px;cursor:pointer;color:#e2d1fa;font-weight:650;min-height:48px}.hqApp #modal details .flex{margin-top:10px}.hqApp #ownerConnect{font-weight:750;min-height:58px;width:100%}.hqApp #ownerBadge{line-height:1.45}
 </style></head>
 <body>
 <div id="localDock" hidden></div>
@@ -1691,7 +1692,7 @@ function sync(){
  if(bridge){txt('storageLabel','Saving to HQ…');bridge.postMessage({type:'queue',data:toHQ(desk)})}
 }
 function hostExit(){
- stopGuests();forgetImports();sync();
+ stopGuests();ownerYT.end();sync();
  if(bridge){bridge.postMessage({type:'exit'});setTimeout(()=>window.close(),400)}
  else location.href=location.pathname
 }
@@ -1842,17 +1843,22 @@ function saveSearchKey(key,remember){
 }
 function ytAccount(tv=false,back){
  if(tv)return playCheck(back);
- const n=imports.length;
- modal('YouTube in HQ','<div class="ytHead"><small>My YouTube</small><h3>'+(n?n+' playlist'+(n===1?'':'s')+' in this session':'Bring in your playlists')+'</h3>'+
- '<p>Scan with your phone. Use a public or unlisted playlist link without signing in, or approve read-only Google access for private playlists.</p>'+
- (n?button('myLists','Browse playlists','accent','library'):'')+button('phoneLink',n?'Add another playlist':'Connect with phone',n?'ghost':'accent','phone')+
+ const n=imports.length,online=ownerYT.live();
+ modal('YouTube in HQ','<div class="ytHead"><small>My YouTube</small><h3>'+(online?'YouTube connected':'Connect YouTube')+'</h3>'+
+ '<p id="ownerBadge" role="status">'+(online?'Open your playlists here. The connection stays in this HQ tab.':'Sign in here to open your playlists and search YouTube. Guests can request songs without signing in.')+'</p>'+
+ button('ownerConnect',online?'My YouTube playlists':'Connect YouTube','accent','play')+
+ (n?button('myLists','In HQ · '+n+' playlist'+(n===1?'':'s'),'ghost','library'):'')+
+ '<div class="flex wrap">'+button('phoneLink','Connect with phone','ghost grow','phone')+
+ (online?button('disconnectYT','Disconnect','ghost grow danger'):'')+'</div>'+
  (n?button('forgetMusic','Clear imported playlists','ghost danger'):'')+'</div>'+
- '<div class="spread"><h3>Search YouTube</h3><span class="mint">'+(searchKey()?'Ready':'Setup needed')+'</span></div>'+
- (searchKey()?button('goSearch','Find a song','accent','music'):'')+
+ '<div class="spread"><h3>Guest requests</h3><span class="mint">'+(searchReady()?'Search ready':'Song titles & picks')+'</span></div>'+
+ '<div class="flex wrap">'+button('inviteYT','Guests','accent grow','crowd')+(searchReady()?button('goSearch','Find a song','ghost grow','music'):'')+'</div>'+
+ '<details><summary>Search setup & playback</summary><p class="sub">A separate search key keeps public searches running if Google access expires. YouTube controls Premium on the device playing the video.</p>'+
  '<div class="flex wrap">'+button('copyYT',searchKey()?'Send search setup':'Receive search setup','ghost grow','swap')+button('setupSearch',searchKey()?'Manage search key':'Manual setup','ghost grow')+'</div>'+
- '<p class="sub">Playlists and search are separate. YouTube controls Premium on the playback device. Importing playlists won’t change ads.</p>'+
- '<div class="flex wrap">'+button('checkYT','Check playback','ghost grow','play')+button('privacy','Privacy & terms','ghost grow')+'</div>',back);
+ '<div class="flex wrap">'+button('checkYT','Check playback','ghost grow','play')+button('privacy','Privacy & terms','ghost grow')+'</div></details>',back);
  const ret=()=>ytAccount(false,back);
+ ownerYT.bind(ret);click('inviteYT',requestPanel);
+ click('disconnectYT',()=>{ownerYT.end();ret();toast('YouTube disconnected. Queued and saved songs are unchanged.')});
  click('myLists',()=>choose(-1,'Playlists'));click('goSearch',()=>choose(-1,'YouTube'));
  click('phoneLink',()=>linkMusic(ret));click('checkYT',()=>playCheck(ret));
  click('forgetMusic',()=>{forgetImports();ret();toast('Imported playlists cleared. Songs already queued or saved are unchanged.')});
@@ -1861,10 +1867,10 @@ function ytAccount(tv=false,back){
  click('setupSearch',()=>searchSetup(ret))
 }
 function privacyPanel(back){
- modal('Privacy & terms','<p>FIERCE TV uses YouTube API Services. By using the YouTube features you agree to YouTube’s Terms of Service. Searches send your query and restricted project key to Google. YouTube receives player and thumbnail requests and may use cookies.</p>'+
+ modal('Privacy & terms','<p>FIERCE TV uses YouTube API Services. By using the YouTube features you agree to YouTube’s Terms of Service. Searches send your query to Google through HQ using a project key or the owner’s read-only connection. YouTube receives player and thumbnail requests and may use cookies.</p>'+
  '<p>HQ keeps picks, singer names and service preferences in this browser and sends your lineup to paired karaoke screens. With the Surface dashboard connected, the main queue, saved songs and recent names also sync there. End the session to stop sharing. Clear site data to erase this browser’s saved settings.</p>'+
  '<p>Pairing and guest requests use PeerJS for signaling. Peers may see each other’s network address. Requests go to the host and expire with that session. Only the host can send a pick to a TV. Streaming links open the provider directly.</p>'+
- '<p>For playlist import, Google gives the phone temporary read-only YouTube access. Only the selected playlist title and video details go to the paired host, in memory. Clear them in YouTube or end the session. Queued and saved picks remain until you remove them. Revoke access in your Google account anytime.</p>'+
+ '<p>An owner can authorize temporary read-only YouTube access in HQ or on their phone. Google tokens stay in that tab. Phone import sends just the selected playlist title and video details. A host can explicitly share a list of song choices with guests. Clear them in YouTube or end the session. Queued and saved picks remain until you remove them. Revoke access in your Google account anytime.</p>'+
  button('ytTerms','YouTube terms','ghost')+button('googlePrivacy','Google privacy policy','ghost')+button('googleRevoke','Manage Google access','ghost'),back);
  const ret=()=>privacyPanel(back);
  click('ytTerms',()=>companionPage('YouTube terms','https://www.youtube.com/t/terms',ret));
@@ -1902,6 +1908,8 @@ function cancelYT(){
 }
 function searchError(e){
  const k=String(e?.reason||'');
+ if(k==='owner_expired')return 'Reconnect from YouTube in HQ to search again.';
+ if(k==='owner_search')return 'YouTube search is unavailable. Try another song or a link.';
  if(/quota|rateLimit|dailyLimit|exhausted/i.test(k))return 'YouTube’s search limit was reached. Try again later or use a saved video or link.';
  if(/accessNotConfigured|service_disabled|api_disabled/i.test(k))return 'Enable YouTube Data API v3 in the key’s project. Wait a few minutes and retry.';
  if(/key|blocked|denied|forbidden|badRequest|invalid|40[013]/i.test(k))return 'Check the key, website restriction and YouTube Data API v3 access in Search setup.';
@@ -1930,14 +1938,17 @@ function lineupTitle(t){
  const word=shortened.lastIndexOf(' ');
  return (word>48?shortened.slice(0,word):shortened).trimEnd()+'…'
 }
-async function youtubeSearch(q,pageToken,signal){
- const data=await youtubeRequest('search',{part:'snippet',type:'video',q,videoEmbeddable:'true',videoSyndicated:'true',maxResults:'12',pageToken},searchKey(),signal);
+async function youtubeSearch(q,pageToken,signal,guest=false){
+ const params={part:'snippet',type:'video',q,videoEmbeddable:'true',videoSyndicated:'true',maxResults:'12',pageToken};
+ const personal=ownerYT.live();
+ const data=personal?await ownerYT.search(params,signal):await youtubeRequest('search',params,searchKey(),signal);
  const items=[];
  for(const item of data.items.slice(0,12)){
    const id=item?.id?.videoId,s=item?.snippet,title=ytText(s?.title);
    if(typeof id!=='string'||!ID.test(id)||!title||items.some(x=>x.id===id))continue;
    items.push({id,title:title.slice(0,180),channel:ytText(s.channelTitle).slice(0,100)})
  }
+ if(guest&&personal)return {items:await ownerYT.publicHits(items,signal),token:''};
  return {items,token:typeof data.nextPageToken==='string'?data.nextPageToken:''}
 }
 function youtubePreview(t,pick,back){
@@ -2075,7 +2086,7 @@ function keyboard(target,open=true){
 function field(id,hint,max,value='',type='text'){
  return '<input type="'+type+'" id="'+id+'" maxlength="'+max+'" aria-label="'+escapeText(hint)+'" placeholder="'+escapeText(hint)+'" value="'+escapeText(value)+'" autocomplete="off" autocapitalize="words">'
 }
-function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true,album=-1,request=null){
+function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true,album=-1,request=null){
  const l=lane(),old=l.q[index],tabs=['YouTube','Playlists','All','Saved','Country','Pop','Rock','Duets','Link'];
  const term=prior||(old&&(!old.id||l.blocked===old.id)?old.title:'');
  modal(old?'Choose replacement':request?'Song for '+request.name:tab==='Preview'?'Preview songs':'Add a singer',
@@ -2096,14 +2107,14 @@ function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true,a
   $('karaokeOnly').setAttribute('aria-pressed',String(karaoke));$('allVideos').setAttribute('aria-pressed',String(!karaoke));
   if(tab==='Playlists'){
    if(!imports.length){
-    results.innerHTML='<p>Connect your phone to bring in a YouTube playlist.</p>'+button('linkList','Connect with phone','accent');
-    click('linkList',()=>linkMusic(back,()=>choose(index,'Playlists','',true,0)));return
+    results.innerHTML='<p>Choose one of your YouTube playlists.</p>'+button('linkList',ownerYT.live()?'My YouTube playlists':'Connect YouTube','accent');
+    click('linkList',()=>ownerYT.live()?ownerYT.browse(back):ytAccount(false,back));return
    }
    const entry=imports[album];
    if(!entry){
     results.innerHTML=imports.map((p,i)=>button('album'+i,p.name+' · '+p.items.length,'track','library')).join('')+button('nextPlaylist','Add a playlist','ghost full','plus');
     imports.forEach((p,i)=>click('album'+i,()=>{album=i;query.value='';display()}));
-    click('nextPlaylist',()=>linkMusic(back,()=>choose(index,'Playlists','',true,0)));return
+    click('nextPlaylist',()=>ownerYT.live()?ownerYT.browse(back):ytAccount(false,back));return
    }
    renderYT({items:entry.items.filter(x=>!q||normal(x.title+' '+x.channel).includes(q)),q:entry.name});
    results.insertAdjacentHTML('afterbegin',button('allLists','All playlists','ghost tune'));
@@ -2118,9 +2129,9 @@ function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true,a
     click('useId',()=>pick({...catalog.find(t=>t.id===v),id:v}));return
   }
   if(tab==='YouTube'){
-   if(!searchKey()){
-    results.innerHTML='<p>Connect YouTube search to see thumbnails and choose a version here. Picks, saved songs and links work now.</p><div class="flex wrap">'+button('recvSearch','Receive search setup','accent grow')+button('configure','Manual setup','ghost grow')+'</div>';
-    click('recvSearch',()=>transferSetup(false));click('configure',setup);return
+   if(!searchReady()){
+    results.innerHTML='<p>Connect YouTube search to see thumbnails and choose a version here. Picks, saved songs and links work now.</p><div class="flex wrap">'+button('recvSearch','Connect YouTube','accent grow')+button('configure','Manual setup','ghost grow')+'</div>';
+    click('recvSearch',()=>ytAccount(false,back));click('configure',setup);return
    }
    if(value&&ytLast?.q===searchTerm()&&Date.now()-ytLast.at<900000)return renderYT(ytLast);
    results.innerHTML='<p>'+(value?'Tap Search YouTube for matching videos.':'Enter a title or artist. Karaoke adds “karaoke” to your search. Choose All videos for the exact words you type.')+'</p>';return
@@ -2152,7 +2163,7 @@ function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true,a
   const value=query.value.trim();
   if(!value){display();query.focus();return}
   if(videoId(value)&&value.includes('/')){display();return}
-  if(!searchKey())return display();
+  if(!searchReady())return display();
   const q=searchTerm();
   if(!more&&ytLast?.q===q&&Date.now()-ytLast.at<900000)return display();
   display();
@@ -2533,7 +2544,7 @@ function qrSVG(link){
 function menuForGuests(s){
  const pool=s.shared||catalog.slice(0,32);
  const songs=pool.slice(0,40).filter(v=>ID.test(v.id)).map(x=>({id:x.id,title:x.title.slice(0,140),channel:(x.channel||x.artist||'').slice(0,74)}));
- return {type:'menu',keys:desk.services,search:!!searchKey(),songs}
+ return {type:'menu',keys:desk.services,search:!!searchReady(),songs}
 }
 function sendGuestMenu(s,c){
  const m=menuForGuests(s);c.picks=new Map(m.songs.map(x=>[x.id,x]));send(c,m)
@@ -2559,7 +2570,7 @@ async function findForGuest(s,c,m){
  if(!okListText(m.q,80))return reply([],'Try a shorter search.');
  const q=m.q.trim().replace(/\s+/g,' '),term=q+(/\bkaraoke\b/i.test(q)?'':' karaoke');
  const key=term.toLowerCase(),now=Date.now();
- if(!searchKey())return reply([],'Search is off. You can still request a title.');
+ if(!searchReady())return reply([],'Search is off. You can still request a title.');
  if(c.finding||c.lastFind&&now-c.lastFind<2500)return reply([],'Give it a few seconds, then try again.');
  c.lastFind=now;
  const cached=s.cache.get(key);
@@ -2568,7 +2579,7 @@ async function findForGuest(s,c,m){
  const abort=new AbortController();
  c.finding=abort;s.working++;s.count++;
  try{
-   const hit=await youtubeSearch(term,'',abort.signal);
+   const hit=await youtubeSearch(term,'',abort.signal,true);
    if(abort.signal.aborted||s!==invites||!s.connections.has(c))return;
    const items=hit.items.slice(0,10).map(t=>({id:t.id,title:t.title,channel:t.channel}));
    s.cache.set(key,{items,at:now});reply(items)
@@ -2587,8 +2598,8 @@ function guestQueue(r){
 function reviewSong(r){
  const select=()=>r.id?guestQueue(r):find();
  function find(){
-   choose(-1,searchKey()?'YouTube':'All',r.title,true,-1,r);
-   if(searchKey()&&!videoId(r.title))$('findYT').click()
+   choose(-1,searchReady()?'YouTube':'All',r.title,true,-1,r);
+   if(searchReady()&&!videoId(r.title))$('findYT').click()
  }
  if(desk.mode!=='split')return select();
  modal('Choose a queue','<p>'+escapeText(r.name+' · '+r.title)+'</p>'+tvNames.map((n,i)=>button('singOn'+i,n+' TV','','mic')).join(''),requestPanel);
@@ -2611,7 +2622,7 @@ function refreshInbox(){
  })
 }
 function requestPanel(){
- modal('Guest suggestions','<p>Share a party QR code. No guest sign-in. '+(searchKey()?'Guests search YouTube through HQ, choose a video and submit their name.':'Guests can pick a karaoke favorite or request any title. Turn on YouTube search in HQ for live results.')+' You decide what plays.</p>'+
+ modal('Guest suggestions','<p>Share a party QR code. No guest sign-in. '+(searchReady()?'Guests search YouTube through HQ, choose a video and submit their name.':'Guests can pick a karaoke favorite or request any title. Turn on YouTube search in HQ for live results.')+' You decide what plays.</p>'+
  '<div class="flex wrap">'+button('guestLink',invites?.peer.open?'Show party QR':guestStarting?'Connecting…':'Invite guests','accent grow','plus',guestStarting?'disabled':'')+button('editServices','My services','ghost')+'</div>'+
  '<div id="inbox"></div>'+(invites&&imports.length?button('guestPool','Guest song choices','ghost','music'):'')+(invites?button('endInvites','Close guest link','ghost danger'):''));
  click('guestPool',shareSongList);click('guestLink',openInvite);click('editServices',()=>servicePanel(requestPanel));click('endInvites',()=>{stopGuests();requestPanel()});refreshInbox()
@@ -2756,7 +2767,7 @@ function hostRail(){
 }
 function bindRail(){
  click('homePane',()=>{root.scrollTop=0;window.scrollTo({top:0,behavior:'smooth'})});
- click('libraryYT',()=>imports.length?choose(-1,'Playlists','',true,imports.length===1?0:-1):ytAccount());
+ click('libraryYT',()=>imports.length?choose(-1,'Playlists','',true,imports.length===1?0:-1):ownerYT.live()?ownerYT.browse():ytAccount());
  click('roomsPane',()=>{
   modal('Screens','<p>Choose a screen to pair, refresh or disconnect. You can also play on this device inside HQ.</p>'+
    [0,1].map(i=>button('room'+i,tvNames[i]+' TV · '+(clients[i]?.panel?'On this device':clients[i]?.open?'Connected':'Pair screen'),'','tv')).join('')+
@@ -2818,8 +2829,8 @@ function playCheck(back){
  if(root.classList.contains('tv'))focusTV('exitModal')
 }
 
-// Only the phone asks Google for a token. The host accepts bounded video metadata only.
-const googleClientHQ='442246602088-4gn15s8gol5001ght95mt3975jvpco9m.apps.googleusercontent.com';
+// The owner authorizes either this controller or their phone. The login never goes over a peer channel.
+const googleClientHQ='578979735455-sedri2eghgmkvkn0o2iodbf4iajmprdq.apps.googleusercontent.com';
 const readScopeHQ='https://www.googleapis.com/auth/youtube.readonly';
 const imports=[];
 function forgetImports(){imports.length=0;if(invites?.shared){invites.shared=null;updateGuests()}}
@@ -2945,7 +2956,7 @@ async function phoneRead(token,path,fields,params,signal){
  const url=new URL('https://youtube.googleapis.com/youtube/v3/'+path);
  for(const [key,val] of Object.entries({part:'snippet,contentDetails',maxResults:'50',fields,...params}))if(val)url.searchParams.set(key,val);
  const r=await fetch(url.href,{signal,cache:'no-store',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+token}});
- if(!r.ok)throw Error(r.status===401?'Your connection expired. Approve access again.':r.status===403?'Google could not read this playlist. Check the selected account and permissions.':'YouTube couldn’t load that list. Try again.');
+ if(!r.ok)throw Object.assign(Error(r.status===401?'Your connection expired. Approve access again.':r.status===403?'Google could not read this playlist. Check the selected account and permissions.':'YouTube couldn’t load that list. Try again.'),{status:r.status});
  const body=await r.json();if(!Array.isArray(body.items))throw Error('Missing playlist');return body
 }
 function safeName(s,max){return ytText(s).replace(/[\u202a-\u202e\u2066-\u2069]/g,'').slice(0,max)}
@@ -2997,8 +3008,8 @@ async function phoneMusic(key){
   if(closed||!matched)return;
   token='';pack=null;
   put('<h2>Connect YouTube</h2>'+(info?'<p class="warn">'+escapeText(info)+'</p>':'')+
-   '<p>Sign in to the Google account approved for FIERCE HQ. Allow read-only YouTube access to choose a playlist. This does not sign the TV in to Premium.</p>'+
-   '<label>Google email (optional)'+field('loginHint','Approved Google account',254,'','email')+'</label><p class="sub">If you saw 403, enter the approved email here. It goes to Google for sign-in only. Check the account on the Google screen.</p>'+
+   '<p>Use the Google account that owns this personal app. Choose a playlist and send it to HQ. Guests never sign in.</p>'+
+   '<label>Google email (optional)'+field('loginHint','Approved Google account',254,'','email')+'</label><p class="sub">Leave this blank to choose from your Google accounts.</p>'+
    button('googleConnect','Continue with Google','white')+button('useLink','Use a playlist link','ghost','music'));footer();
   click('useLink',usePlaylistLink);
   click('googleConnect',()=>{
@@ -3021,7 +3032,7 @@ async function phoneMusic(key){
     error_callback:()=>{if(!closed)authUI('Google sign-in closed. Try again in your phone’s regular browser.')},
     callback:r=>{
       if(closed)return;
-      if(r?.error==='access_denied')return authUI('403 · Google declined this account. Check the exact test email, or use a public or unlisted link below.');
+      if(['access_denied','client_user_mismatch'].includes(r?.error))return authUI('Choose the Google account that owns the personal app or use a playlist link.');
       if(r?.error||!r?.access_token||!api.hasGrantedAllScopes(r,readScopeHQ))return authUI('YouTube read access wasn’t granted. Check your Google account and try again.');
       token=r.access_token;lists()
     }
@@ -3101,6 +3112,155 @@ async function phoneMusic(key){
   })
  }catch{offline()}
 }
+
+// Owner only. The Google token stays in this controller tab and is never serialized.
+const ownerYT=(()=>{
+ let access='',until=0,alarm=null,version=0,sdkPromise;
+ const live=()=>!!access&&Date.now()<until;
+ function clear(forget=false){
+  ++version;clearTimeout(alarm);access='';until=0;
+  if(forget){forgetImports();ytLast=null}
+  if(invites)updateGuests()
+ }
+ function end(){
+  clear(true)
+ }
+ function expired(){
+  if(!access)return;
+  clear();
+  if($('ownerBadge')){
+   txt('ownerBadge','Reconnect for new playlists');txt('ownerConnect','Reconnect YouTube');
+   $('ownerConnect').onclick=()=>ytAccount();
+  }
+  if(!searchKey()&&invites)toast('Reconnect YouTube for live search. Title requests still work.')
+ }
+ function sdk(){
+  if(!sdkPromise)sdkPromise=loadPhoneGoogle().catch(e=>{sdkPromise=null;throw e});
+  return sdkPromise
+ }
+ function bind(back){
+  const node=$('ownerConnect');if(!node)return;
+  if(live()){node.onclick=()=>browse(back);return}
+  node.disabled=true;
+  sdk().then(()=>{
+   if(!node.isConnected||$('ownerConnect')!==node)return;
+   node.disabled=false;
+   node.onclick=()=>{
+    if(live())return browse(back);
+    const generation=++version,api=window.google.accounts.oauth2;
+    let settled=false;
+    const valid=()=>!settled&&generation===version&&node.isConnected&&$('ownerConnect')===node;
+    const fail=note=>{
+     if(!valid())return;
+     settled=true;node.disabled=false;txt('ownerConnect','Connect YouTube');txt('ownerBadge',note)
+    };
+    node.disabled=true;txt('ownerConnect','Waiting for Google…');txt('ownerBadge','Choose the Google account that owns this app.');
+    try{
+     const client=api.initTokenClient({
+      client_id:googleClientHQ,scope:readScopeHQ,include_granted_scopes:false,
+      error_callback:e=>fail(e?.type==='popup_failed_to_open'?'Allow the Google window or use your phone.':'Sign-in closed. Tap Connect YouTube to try again.'),
+      callback:reply=>{
+       if(!valid())return;
+       if(reply?.error==='access_denied'||reply?.error==='client_user_mismatch')return fail('Only the Google account that created this personal app can connect.');
+       if(reply?.error||!reply?.access_token||!api.hasGrantedAllScopes(reply,readScopeHQ))return fail('Google did not grant read access. Check your account.');
+       settled=true;
+       access=reply.access_token;
+       const seconds=Number(reply.expires_in)||3600;
+       const ms=Math.max(1000,Math.min(3600,seconds)*1000-20000);
+       until=Date.now()+ms;clearTimeout(alarm);alarm=setTimeout(expired,ms);
+       if(invites)updateGuests();
+       browse(back)
+      }
+     });
+     client.requestAccessToken({prompt:'select_account'})
+    }catch{fail('Google could not open. Try Connect with phone.')}
+    setTimeout(()=>fail('Google did not finish. Try again or use your phone.'),150000)
+   }
+  }).catch(()=>{if(node.isConnected)txt('ownerBadge','Google sign-in did not load. Check Wi-Fi or use your phone.')})
+ }
+ async function run(title,goBack,work){
+  if(!live()){expired();return ytAccount()}
+  const stamp=version,abort=new AbortController();
+  modal(title,'<p id="ownerLoading" role="status">Loading from YouTube…</p>',goBack);
+  const marker=$('ownerLoading'),ok=()=>stamp===version&&marker.isConnected&&!abort.signal.aborted;
+  const timeout=setTimeout(()=>abort.abort(),36000);
+  modalCleanup=()=>{abort.abort();clearTimeout(timeout)};
+  try{
+   const draw=await work(abort.signal);
+   if(ok()&&live())draw();else if(marker.isConnected&&$('ownerLoading')===marker)ytAccount()
+  }catch(e){
+   if(!marker.isConnected||$('ownerLoading')!==marker)return;
+   if(e?.status===401){expired();return ytAccount()}
+   const note=e?.status===403?'YouTube declined playlist access. Choose your personal Google account and allow read access.':e?.status===404?'YouTube did not find this playlist or channel.':'Could not load this list. Check the connection or try a different playlist.';
+   modal('My YouTube','<p role="status">'+note+'</p>'+button('ownerRetry','Back to YouTube','accent'),goBack);
+   click('ownerRetry',()=>ytAccount())
+  }finally{clearTimeout(timeout)}
+ }
+ function browse(back,pageToken=''){
+  if(!live())return ytAccount();
+  const home=()=>ytAccount();
+  return run('My YouTube playlists',back||home,async signal=>{
+   const data=await phoneRead(access,'playlists','nextPageToken,items(id,snippet(title),contentDetails(itemCount))',{mine:'true',pageToken},signal);
+   const rows=data.items.filter(x=>typeof x.id==='string'&&x.snippet?.title).slice(0,50).map(x=>({id:x.id,name:safeName(x.snippet.title,150),size:Number(x.contentDetails?.itemCount)||0}));
+   return ()=>{
+    modal('My YouTube playlists','<div class="spread wrap"><small class="mint">Connected to YouTube</small>'+button('ownerSong','Find a song','ghost','music')+'</div>'+
+     '<p>Tap a playlist to use it in HQ. Guests only see tracks you choose to share.</p>'+
+     (rows.length?rows.map((r,i)=>button('ownerList'+i,r.name+' · '+r.size,'track','library',r.size?'':'disabled')).join(''):'<p>No playlists on this YouTube channel yet. You can still search for a song.</p>')+
+     (data.nextPageToken?button('ownerNext','Next page','ghost'):'')+(pageToken?button('ownerFirst','First page','ghost'):'')+
+     button('ownerGuests','Guest requests','ghost','crowd'),back||home);
+    rows.forEach((row,i)=>click('ownerList'+i,()=>importList(row,()=>browse(back,pageToken))));
+    click('ownerNext',()=>browse(back,data.nextPageToken));click('ownerFirst',()=>browse(back));
+    click('ownerSong',()=>choose(-1,'YouTube'));click('ownerGuests',requestPanel)
+   }
+  })
+ }
+ function importList(row,back){
+  return run(row.name,back,async signal=>{
+   const items=[];let pageToken='';
+   for(let n=0;n<4;n++){
+    const data=await phoneRead(access,'playlistItems','nextPageToken,items(snippet(title,videoOwnerChannelTitle),contentDetails(videoId))',{playlistId:row.id,pageToken},signal);
+    items.push(...phonePlaylistItems(data.items));pageToken=data.nextPageToken;if(!pageToken||signal.aborted)break
+   }
+   const entry=checkedImport({type:'playlist',name:row.name,items:items.slice(0,200)});
+   return ()=>{
+    if(!entry){modal('No playable videos','<p>Choose a list with available YouTube videos.</p>',back);return}
+    const same=imports.findIndex(p=>p.ownerList===row.id);
+    if(same<0&&imports.length>=12){modal('Playlist limit','<p>Clear earlier imports in YouTube to make room.</p>',back);return}
+    if(same>=0)imports.splice(same,1);
+    entry.ownerList=row.id;imports.unshift(entry);
+    openImports();if(pageToken)toast('Showing the first 200 playlist entries.')
+   }
+  })
+ }
+ async function search(params,signal){
+  if(!live()){expired();throw {reason:'owner_expired'}}
+  const v=version;
+  const url=new URL('https://youtube.googleapis.com/youtube/v3/search');
+  for(const [key,val] of Object.entries(params))if(val)url.searchParams.set(key,val);
+  const timer=new AbortController(),stop=()=>timer.abort(),timeout=setTimeout(stop,15000);
+  if(signal?.aborted)stop();else signal?.addEventListener('abort',stop,{once:true});
+  try{
+   const response=await fetch(url.href,{signal:timer.signal,cache:'no-store',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+access}});
+   if(v!==version||!live())throw {reason:'owner_expired'};
+   if(response.status===401){expired();throw {reason:'owner_expired'}}
+   const result=await response.json();
+   if(!response.ok||result.error)throw {reason:result.error?.errors?.[0]?.reason||'owner_search'};
+   if(v!==version||!live()||!Array.isArray(result.items))throw {reason:'owner_search'};
+   return result
+  }finally{clearTimeout(timeout);signal?.removeEventListener('abort',stop)}
+ }
+ async function publicHits(items,signal){
+  if(!items.length||!live())return [];
+  const stamp=version;
+  const result=await phoneRead(access,'videos','items(id,status(privacyStatus,embeddable))',{part:'status',id:items.map(i=>i.id).join(','),maxResults:''},signal);
+  if(stamp!==version||!live())return [];
+  const ok=new Set(result.items.filter(t=>t.status?.privacyStatus==='public'&&t.status?.embeddable===true).map(t=>t.id));
+  return items.filter(t=>ok.has(t.id))
+ }
+ return {live,bind,browse,search,publicHits,end}
+})();
+function searchReady(){return !!searchKey()||ownerYT.live()}
+
 
 // A tab can resume a verified session for six hours. The directory sees only an eight-digit address.
 // Bind reconnect proofs to the two DTLS identities. No automatic reconnect if storage or crypto is unavailable.
