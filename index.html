@@ -2164,10 +2164,11 @@ function hostExit(){
  if(bridge){bridge.postMessage({type:'exit'});setTimeout(()=>window.close(),400)}
  else location.href=location.pathname
 }
-function drop(i,lost=false){
- clearTimeout(retryLinks[i]);retryLinks[i]=null;if(!lost)remember(hostSlot(i),null);
+function drop(i,lost=false,keepRoom=false){
+ keepRoom=!!(keepRoom||clients[i]?.panel);
+ clearTimeout(retryLinks[i]);retryLinks[i]=null;if(!lost&&!keepRoom)remember(hostSlot(i),null);
  const c=clients[i];clients[i]=null;reports[i]={};if(!lost)roomMix[i]={};
- if(c){if(!lost)send(c,{type:'bye'});c.close();c.hqPeer?.destroy()}
+ if(c){if(!lost)send(c,{type:'bye',keepRoom});c.close();c.hqPeer?.destroy()}
  const r=role(desk,i);if(r.leader&&desk.lanes[r.lane].play){const l=desk.lanes[r.lane];touch(l,false,l.sec);broadcast()}
 }
 function broadcast(){clients.forEach((c,i)=>send(c,audioFrame(i)))}
@@ -2248,7 +2249,7 @@ function draw(){
  click('swap',()=>{if(mode==='watch')return watchPanel();changeMode(desk,mode,1-desk.lead);safeMode()});
  for(let i=0;i<2;i++){click('tv'+i,()=>pairPanel(i));click('lane'+i,()=>{desk.active=i;draw()})}
  l.q.slice(1).forEach((_,j)=>{click('edit'+j,()=>manageTrack(j+1));click('pick'+j,()=>choose(j+1))});
- click('exitHost',()=>ask('End TV playback?','Both screens will disconnect. Your queue stays saved.','End playback',()=>{drop(0);drop(1);hostExit()}));
+ click('exitHost',()=>ask('End TV playback?','Both screens will disconnect. Your queue and saved TV pairings stay here.','End playback',()=>{drop(0,false,true);drop(1,false,true);hostExit()}));
  click('help',tvHelp);
  bindHQ();$('hqScroll').scrollTop=keepScroll;updateMeters()
 }
@@ -2275,6 +2276,7 @@ function manageTrack(index){
 }
 function incoming(i,c,m){
  if(!m||clients[i]!==c||typeof m!=='object')return;
+ if(m.type==='pauseRoom'&&!c.panel){drop(i,false,true);draw();sync();return}
  c.seen=Date.now();if(m.type==='pong')return;
  const r=role(desk,i),l=desk.lanes[r.lane];
  if(r.watch&&m.type==='watchStatus'){reports[i]={ready:true,opened:m.opened===true,canOpen:m.canOpen===true&&!c.panel};displayWatchStatus();hqMeters();return}
@@ -2291,11 +2293,23 @@ function pairPanel(i){
    modal('Playing here in HQ','<p>Use this device for playback or switch this queue to the '+tvNames[i]+' TV. Switching pauses this queue while you pair.</p>'+
     button('showLocal','Show player','accent','play')+button('switchTV','Pair '+tvNames[i]+' TV','ghost','tv')+button('detach','Close player','ghost'));
    click('showLocal',()=>{closeModal();clients[i]?.panel?.scrollIntoView({block:'nearest'})});
-   click('switchTV',()=>{if(!clients[i]?.panel)return closeModal();drop(i);commit();connectScreen(i)});
+   click('switchTV',()=>{if(!clients[i]?.panel)return closeModal();drop(i);commit();pairPanel(i)});
    click('detach',()=>{if(clients[i]?.panel)drop(i);commit()});return
   }
-  modal(tvNames[i]+' TV','<p>Paired · '+escapeText($('device'+i)?.textContent)+'</p>'+button('again','Refresh screen')+button('detach','Disconnect TV','danger'));
-  click('again',()=>{const l=desk.lanes[role(desk,i).lane];l.rev++;commit();clients[i]?.panel?.scrollIntoView({block:'nearest'})});click('detach',()=>{drop(i);commit()});return
+  const saved=ticket(hostSlot(i))?.trusted;
+  modal(tvNames[i]+' TV','<p>Paired · '+escapeText($('device'+i)?.textContent)+'</p>'+button('again','Refresh screen')+button('detach','Disconnect TV','ghost')+(saved?button('forgetTV','Forget this TV','danger'):''));
+  click('again',()=>{const l=desk.lanes[role(desk,i).lane];l.rev++;commit();clients[i]?.panel?.scrollIntoView({block:'nearest'})});
+  click('detach',()=>{drop(i,false,saved);commit()});
+  click('forgetTV',()=>ask('Forget '+tvNames[i]+' TV?','You will need to pair this screen again.','Forget TV',()=>{drop(i);commit()}));return
+ }
+ if(ticket(hostSlot(i))?.trusted){
+  modal(tvNames[i]+' TV','<p>This TV is saved. Open FIERCE TV in Homestead. To replace it, choose Pair again on the TV first.</p>'+
+    button('resumeTV','Connect now','accent','tv')+button('localScreen','Play here in HQ','ghost','play')+button('replaceTV','Pair another TV','ghost')+button('forgetTV','Forget this TV','danger'));
+  click('resumeTV',()=>{closeModal();reconnectScreen(i,10);toast('Looking for '+tvNames[i]+' TV…')});
+  click('localScreen',()=>{clearTimeout(retryLinks[i]);openLocalScreen(i)});
+  click('replaceTV',()=>connectScreen(i));
+  click('forgetTV',()=>ask('Forget '+tvNames[i]+' TV?','Also choose Pair again on that TV before connecting a different host.','Forget TV',()=>{drop(i);commit()}));
+  return
  }
  connectScreen(i)
 }
@@ -3317,17 +3331,18 @@ const tvStartNames=['inside','outside'];
 const preferredScreen=tvStartNames.indexOf(location.hash.slice(1));
 const quickURL=i=>TVLINK+'#'+tvStartNames[i];
 function launcherHint(i){
- return i===0?'Open FIERCE TV on the TCL and choose Inside. TV Bro also works with this address.':'Open FIERCE TV on the Insignia and choose Outside. Silk also works with this address.'
+ return i===0?'On the TCL, choose Inside.':'On the Insignia, choose Outside.'
 }
 function launchGuide(back){
  modal('Homestead','<p>After installing FIERCE TV, highlight its tile in Homestead. Press Menu or hold Select and choose Pin to front. Open the tile and select the room once. To change rooms later, press Back at the pairing screen.</p>'+
- tvNames.map((name,i)=>'<div class="guide"><small class="mint">'+name+' · '+(i?'Fire TV':'Google TV')+'</small><p>'+launcherHint(i)+'</p><strong>'+quickURL(i)+'</strong></div>').join('')+
+ tvNames.map((name,i)=>'<div class="guide"><small class="mint">'+name+' · '+(i?'Fire TV':'Google TV')+'</small><p>'+launcherHint(i)+'</p></div>').join('')+
+ '<p>Enter the TV codes on the Surface once. Next time open FIERCE TV and HQ. They reconnect while both devices retain their saved pairing. If the live USB resets the browser, choose Pair again on the TV.</p>'+
  '<p>FIERCE TV can open installed streaming apps. Choose a program with the HQ remote. Press Back to return, or go Home and open FIERCE TV again.</p>',back);
  if(root.classList.contains('tv'))focusTV('exitModal')
 }
 function tvHelp(){
  modal('Connect your TVs','<h3>1 · Pair the remote</h3><p>Use the same home Wi-Fi. In the Surface version of HQ, open Screens → TV remote. Choose a room and enter the TV’s local IP address. Tap Show code on TV and enter the code here. Repeat for the other room. This needs OS 2.3.</p>'+
- '<h3>2 · Connect the karaoke screen</h3><p>In Homestead, open FIERCE TV and select the room. Choose Inside or Outside in HQ. Type the eight digits on the TV, then the new six digits. Leave both screens open to reconnect for up to six hours. An initial Play may be needed.</p>'+
+ '<h3>2 · Connect the karaoke screen</h3><p>In Homestead, open FIERCE TV and select the room once. Choose Inside or Outside in HQ. On the Surface, enter the eight digits shown on the TV, then the new six digits. Both devices save the pairing. Open the app again to reconnect. An initial Play may be needed.</p>'+
  button('guides','Homestead setup','ghost','tv')+
  '<p><b>Video + lineup</b> shows the singers on the other TV. Use the audio button to swap.</p><p><b>Mirror</b> plays the same video with sound on one TV. Buffering or ads may cause drift.</p><p><b>Separate</b> gives each TV its own karaoke queue. The outside queue stays in this HQ session.</p><p><b>Entertainment</b> puts karaoke on one TV and a streaming pick on the other. Invite friends in Guests.</p><p>Connect your speaker to the karaoke TV and plug the mic receiver into the speaker. YouTube playlist access in HQ does not sign the TV in to Premium.</p>');
  click('guides',()=>launchGuide(tvHelp))
@@ -3878,24 +3893,35 @@ const ownerYT=(()=>{
 function searchReady(){return !!searchKey()||ownerYT.live()}
 
 
-// A tab can resume a verified session for six hours. The directory sees only an eight-digit address.
+// Remember an explicitly verified home screen in this browser. Generic TV sessions stay temporary.
 // Bind reconnect proofs to the two DTLS identities. No automatic reconnect if storage or crypto is unavailable.
 const tvSlot=()=>preferredScreen===-1?'tv':('tv'+preferredScreen);
 const hostSlot=i=>'host'+i;
 const keyName=k=>'fierce.pair.v2.'+k;
+const trustedKey=k=>'fierce.room.v1.'+k;
 function ticket(k){
- try{
-  const r=JSON.parse(sessionStorage.getItem(keyName(k)));
-  if(r&&r.until>Date.now()&&/^\d{8}$/.test(r.address)&&/^[a-f0-9]{64}$/.test(r.secret)&&[0,1].includes(r.side)&&crypto.subtle)return r
+ for(const persistent of [true,false])try{
+  const r=JSON.parse(persistent?localStorage.getItem(trustedKey(k)):sessionStorage.getItem(keyName(k)));
+  if(!r||!/^\d{8}$/.test(r.address)||!/^[a-f0-9]{64}$/.test(r.secret)||![0,1].includes(r.side)||!crypto.subtle)continue;
+  if(k!=='tv'&&!k.endsWith(String(r.side)))continue;
+  if(persistent?r.trusted===true:r.until>Date.now())return r
  }catch{}
  return null
 }
 function remember(k,r){
- try{if(!r)sessionStorage.removeItem(keyName(k));else sessionStorage.setItem(keyName(k),JSON.stringify(r))}catch{}
+ try{sessionStorage.removeItem(keyName(k))}catch{}
+ try{
+  if(r?.trusted){
+   localStorage.setItem(trustedKey(k),JSON.stringify(r));
+   if(ticket(k)?.secret===r.secret)return true
+  }else localStorage.removeItem(trustedKey(k))
+ }catch{}
+ if(r)try{sessionStorage.setItem(keyName(k),JSON.stringify({...r,trusted:false}))}catch{}
+ return false
 }
-function newTicket(address,side){
+function newTicket(address,side,trusted=false){
  const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
- return {secret,address,side,until:Date.now()+21600000}
+ return {secret,address,side,trusted,until:Date.now()+21600000}
 }
 async function reconnectProof(r,c,host,who){
  const pc=c.peerConnection;
@@ -3927,7 +3953,7 @@ function reconnectScreen(i,delay=1000,attempt=0){
    if(closed)return;closed=true;
    if(c&&clients[i]===c){lostTV(i);return}
    try{p?.destroy()}catch{}
-   if(valid())reconnectScreen(i,Math.min(75000,2000+attempt*1500),attempt+1)
+   if(valid())reconnectScreen(i,Math.min(12000,2000+attempt*1500),attempt+1)
   }
   try{
    await peerLibrary();if(!valid())return;
@@ -3964,14 +3990,14 @@ function lostTV(i){
 function connectScreen(i){
  let entry='',phase='address',address='',active=null;
  const keys=[1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'];
- modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">On the '+tvNames[i]+' TV, open <b>Homestead → FIERCE TV</b> or visit '+escapeText(quickURL(i))+'. Type the eight digits shown there.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play')+
+ modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">On the '+tvNames[i]+' TV, open <b>Homestead → FIERCE TV</b>. Choose the room once, then enter the eight digits here on the Surface.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play')+
  (ticket(hostSlot(i))?button('retryPair','Reconnect previous TV','ghost')+button('forgetPair','Forget previous TV','ghost danger'):''));
  click('retryPair',()=>{closeModal();reconnectScreen(i,10)});
  click('forgetPair',()=>{remember(hostSlot(i),null);clearTimeout(retryLinks[i]);closeModal();toast('Saved screen forgotten')});
  const b=$('connect'),local=$('localScreen');
  const valid=()=>b.isConnected&&!clients[i];
  modalCleanup=()=>{if(active&&pendingPair===active){pendingPair=null;active.close()}};
- click('localScreen',()=>{remember(hostSlot(i),null);openLocalScreen(i)});
+ click('localScreen',()=>{clearTimeout(retryLinks[i]);openLocalScreen(i)});
  const show=()=>{
   const n=phase==='confirm'?6:8,z=entry.padEnd(n,'·');txt('pin',z.slice(0,n/2)+' '+z.slice(n/2));
   b.disabled=entry.length!==n
@@ -3988,7 +4014,8 @@ function connectScreen(i){
  }
  function accept(c,t){
   if(!valid()||!c.open||c!==active||pendingPair!==c)return;
-  active=pendingPair=null;remember(hostSlot(i),t);acceptScreen(i,c)
+  active=pendingPair=null;const persisted=remember(hostSlot(i),t);acceptScreen(i,c);
+  if(t)toast(persisted?tvNames[i]+' TV saved. Open FIERCE TV next time to reconnect.':'Paired for this session only.')
  }
  b.onclick=async()=>{
   if(phase==='confirm'&&entry.length===6&&active){
@@ -4013,16 +4040,17 @@ function connectScreen(i){
    const fail=()=>{if(clients[i]===c)return lostTV(i);if(active===c)reset('Check the TV for a fresh code. Use the matching Inside or Outside tile.')};
    c.on('close',fail);c.on('error',fail);c.unavailable=fail;
    setTimeout(()=>{if(active===c)fail()},90000);
-   c.on('open',()=>{if(pendingPair!==c)return c.close();send(c,{type:'request',screen:i,handsFree:true});txt('pairInfo','Look for a second code. Older TV pages may ask you to select Allow.')});
+   c.on('open',()=>{if(pendingPair!==c)return c.close();send(c,{type:'request',screen:i,handsFree:true,rememberRoom:true});txt('pairInfo','Look for a second code. Older TV pages may ask you to select Allow.')});
    c.on('data',m=>{
     if(clients[i]===c)return incoming(i,c,m);
     if(pendingPair!==c||!valid()||!m)return;
     if(m.type==='challenge'&&phase==='opening'){
      phase='confirm';entry='';b.textContent='Pair TV';show();
-     txt('pairGuide','Type the new six digits shown on the '+tvNames[i]+' TV.');txt('pairInfo','The TV can reconnect for up to six hours while both screens stay open. Disconnect to forget it.');return
+     txt('pairGuide','Type the new six digits shown on the '+tvNames[i]+' TV.');
+     txt('pairInfo',m.rememberRoom?'Pair TV saves this room here and on the TV for automatic reconnection. Use TV options to forget it.':'This screen is paired for this session.');return
     }
     if(m.type==='verified'&&phase==='checking'&&/^[a-f0-9]{64}$/.test(m.secret)){
-     return accept(c,{secret:m.secret,address,side:i,until:Date.now()+21600000})
+     return accept(c,{secret:m.secret,address,side:i,trusted:m.rememberRoom===true,until:Date.now()+21600000})
     }
     if(m.type==='allow'&&phase==='opening'&&/^\d{4}$/.test(m.pin)){
      phase='legacy';txt('pairInfo','Match '+m.pin+' on the TV before sharing the singer list.');b.textContent='Approve '+m.pin;b.disabled=false
@@ -4149,7 +4177,7 @@ function avRole(i){
 function avConnection(i){
  if(clients[i]?.panel)return 'HQ player';
  if(clients[i]?.open)return 'Paired';
- return ticket(hostSlot(i))?'Reconnecting':'Not paired'
+ return ticket(hostSlot(i))?.trusted?'Saved · waiting for TV':ticket(hostSlot(i))?'Reconnecting':'Not paired'
 }
 function avRoom(i){
  const linked=!!clients[i]?.open,local=!!clients[i]?.panel,name=tvNames[i];
@@ -4157,7 +4185,7 @@ function avRoom(i){
   '<h3>'+name+' TV</h3><p>'+(i?'55″ · Fire TV':'85″ · Google TV')+'</p></div>'+avPicture(i)+'</div>'+
   '<div class="avAssignment">'+ico(role(desk,i).watch?'tv':role(desk,i).view?'list':'mic')+'<span>'+avRole(i)+'</span>'+
   (local?'<span class="avDim">On Surface</span>':'')+'</div>'+
-  '<div class="avRow">'+button('avRoom'+i,local?'Switch screen':linked?'TV options':'Pair '+name,linked?'avSoft':'avPrimary','tv')+
+  '<div class="avRow">'+button('avRoom'+i,local?'Switch screen':linked?'TV options':ticket(hostSlot(i))?.trusted?'Connect':'Pair '+name,linked?'avSoft':'avPrimary','tv')+
   (bridge?button('avRemote'+i,'Remote','avSoft',null,'aria-label="'+name+' TV remote"'):'')+'</div></section>'
 }
 function avLayout(){
@@ -4755,7 +4783,14 @@ function resetTV(){
  if(old){try{old.close()}catch{}}
  const peer=tvPeer;tvPeer=null;if(peer)try{peer.destroy()}catch{}
 }
-function leaveTV(){remember(tvSlot(),null);resetTV();tvHome()}
+function leaveTV(){
+ if(ticket(tvSlot())?.trusted&&paired){
+  send(channel,{type:'pauseRoom'});resetTV();
+  pairingPage('Disconnected','Your TV is saved. Open FIERCE TV again or choose Reconnect.','Reconnect',startPair,'FIERCE TV');
+  return
+ }
+ remember(tvSlot(),null);resetTV();tvHome()
+}
 function stopped(msg){resetTV();pairingPage('Offline',msg,'Try again',startPair,'Connection lost');if(preferredScreen>=0||ticket(tvSlot()))pairTimer=setTimeout(startPair,6000)}
 async function startPair(){
  resetTV();awake();const gen=screenGen;
@@ -4770,12 +4805,25 @@ async function startPair(){
   p.on('open',()=>{
    if(!valid()||channel)return;
    clearTimeout(pairTimer);
-   pairingPage(code.slice(0,4)+' '+code.slice(4),(saved?'Waiting for HQ to reconnect. To pair again, enter these digits in HQ.':'Enter these eight digits in HQ → Screens. The code changes in five minutes.'),'New code',()=>{remember(tvSlot(),null);startPair()},preferredScreen<0?'Your TV code':tvNames[preferredScreen]+' TV code');
-   pairTimer=setTimeout(()=>{if(valid()&&!channel)startPair()},saved?Math.max(1000,saved.until-Date.now()):300000)
+   if(saved?.trusted){
+    pairingPage('Waiting for HQ','Open FIERCE HQ on the Surface. This TV reconnects automatically. If the Surface lost its pairing, choose Pair again.','Pair again',()=>{
+      pairingPage('Replace HQ?','This removes the saved connection on this TV.','Forget and pair',()=>{remember(tvSlot(),null);startPair()},'TV setup');
+      const el=$('actionTV');el?.insertAdjacentHTML?.('afterend',button('keepHQ','Keep saved HQ','ghost'));click('keepHQ',startPair);focusTV('keepHQ')
+    },tvNames[saved.side]+' TV · Saved');
+   }else{
+    pairingPage(code.slice(0,4)+' '+code.slice(4),(saved?'Waiting for HQ to reconnect. To pair again, enter these digits in HQ.':'On the Surface, open TV & Video in HQ. Choose this room and enter these eight digits. No typing on the TV.'),'New code',()=>{remember(tvSlot(),null);startPair()},preferredScreen<0?'Your TV code':tvNames[preferredScreen]+' TV code');
+    pairTimer=setTimeout(()=>{if(valid()&&!channel)startPair()},saved?Math.max(1000,saved.until-Date.now()):300000)
+   }
   });
+  p.on('disconnected',()=>{if(valid()&&!paired)stopped('Waiting for the internet connection to return.')});
   p.on('error',e=>{
    if(!valid()||paired)return;
-   if(e.type==='unavailable-id'){if(saved)remember(tvSlot(),null);pairTimer=setTimeout(startPair,1300);return}
+   if(e.type==='unavailable-id'){
+    clearTimeout(pairTimer);
+    if(saved?.trusted)pairingPage('Reconnecting…','Waiting for the previous TV connection to close.','Try again',startPair,tvNames[saved.side]+' TV');
+    else if(saved)remember(tvSlot(),null);
+    pairTimer=setTimeout(()=>{if(valid())startPair()},saved?.trusted?4500:1300);return
+   }
    stopped('Pairing unavailable. Check the connection or try a different browser.')
   });
   p.on('connection',c=>{
@@ -4784,7 +4832,7 @@ async function startPair(){
    pairTimer=setTimeout(()=>{if(valid()&&!paired)startPair()},95000);
    c.on('close',()=>{if(c===channel)startPair()});
    c.on('error',()=>{if(c===channel)startPair()});
-   let requesting=false,side=-1,pin=null;
+   let requesting=false,side=-1,pin=null,saveRoom=false;
    c.on('data',async m=>{
     if(!valid()||c!==channel||!m||typeof m!=='object')return;
     if(m.type==='resume'&&!requesting&&!allowed){
@@ -4803,17 +4851,19 @@ async function startPair(){
      if(m.pin!==expected||!m.fingerprint||m.fingerprint!==receiverFingerprint(c,false)){
        remember(tvSlot(),null);startPair();return
      }
-     const t=newTicket(code,side);
-     allowed=true;remember(tvSlot(),t);
-     send(c,{type:'verified',secret:t.secret});return
+     const t=newTicket(code,side,saveRoom);
+     allowed=true;const persisted=remember(tvSlot(),t);
+     send(c,{type:'verified',secret:t.secret,rememberRoom:persisted});return
     }
     if(m.type==='request'&&!requesting&&[0,1].includes(m.screen)){
+     if(saved?.trusted){c.close();return}
      if(preferredScreen>=0&&m.screen!==preferredScreen){stopped('This bookmark is for the '+tvNames[preferredScreen]+' TV. Pair the matching tile in HQ.');return}
      requesting=true;side=m.screen;
      if(m.handsFree&&receiverFingerprint(c,false)){
       pin=codeDigits(6);
       pairingPage(pin.slice(0,3)+' '+pin.slice(3),'Type these six digits in HQ to finish. No button press needed here.','Cancel',()=>{remember(tvSlot(),null);startPair()},tvNames[side]+' TV · Confirm in HQ');
-      send(c,{type:'challenge'});return
+      saveRoom=preferredScreen===side&&m.rememberRoom===true;
+      send(c,{type:'challenge',rememberRoom:saveRoom});return
      }
      pairingPage(tvNames[side]+' TV','Allow this connection only if you just entered the code in your FIERCE HQ.','Allow',()=>{
       const pin=codeDigits(4);allowed=true;
@@ -4833,7 +4883,7 @@ async function startPair(){
     if(m.type==='openProvider')return openOnReceiver(m);
     if(m.type==='cue'||m.type==='retry')handleDeck(m);
     if(m.type==='ping'){seenAt=Date.now();send(c,{type:'pong'})}
-    if(m.type==='bye'){remember(tvSlot(),null);startPair();return}
+    if(m.type==='bye'){if(!m.keepRoom)remember(tvSlot(),null);startPair();return}
     if(m.type==='align'&&latest?.muted&&latest?.play&&latest.q[0]?.id===m.id&&latest.rev===m.rev&&playerReady&&player?.getPlayerState()===1&&Number.isFinite(m.sec)&&m.sec>=0&&m.sec<86400&&Math.abs(player.getCurrentTime()-m.sec)>2.2)player.seekTo(m.sec,true)
    });
   })
