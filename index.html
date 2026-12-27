@@ -532,7 +532,7 @@ body.hqApp.withPlayer{--dock:clamp(390px,37.5vw,780px)}
 @media(max-width:940px){
  .hqApp.withPlayer #localDock{left:var(--rail);width:calc(100% - var(--rail));height:var(--videoH);padding:0 var(--pad) 8px;align-content:start}
  body.hqApp.withPlayer{--dock:0px;--videoH:clamp(330px,39dvh,445px)}
- .hqApp.withPlayer #localDock .hqLocal{height:calc(var(--videoH) - 13px)}
+ .hqApp.withPlayer #localDock .hqLocal{height:max(330px,calc(var(--videoH) - 13px))}
  #hqClock{display:none}#hqPlayer #hqVolume{display:none}
 }
 @media(max-width:730px){
@@ -566,9 +566,23 @@ body.hqApp.withPlayer{--dock:clamp(390px,37.5vw,780px)}
  .hqGroupTitle{margin:16px 0 12px}.hqModes button{min-height:72px}.hqHomeLinks{margin-top:12px}
  .hqApp .hqHomeLinks .hqJump{padding-block:10px}
 }
-@media(max-height:715px) and (max-width:940px){
- body.hqApp.withPlayer{overflow-y:auto}.withPlayer #screen.desk{min-height:calc(var(--videoH) + 380px)}
- .hqApp.withPlayer #localDock{position:absolute}
+@media(min-width:811px) and (max-width:1200px) and (max-height:715px), (min-width:941px) and (max-width:1200px){
+ body.hqApp.withPlayer{--dock:clamp(335px,39vw,450px);--videoH:0px}
+ .hqApp.withPlayer #localDock{width:var(--dock);height:calc(100% - var(--top) - var(--bottom));padding:3px 0 12px var(--pad)}
+ .hqApp.withPlayer #localDock .hqLocal{height:clamp(350px,calc(100dvh - var(--top) - var(--bottom) - 18px),464px)}
+}
+@media(min-width:731px) and (max-width:1090px) and (max-height:660px){
+ #hqNav{padding-bottom:5px;scrollbar-width:none}
+ #hqNav .branding{font-size:14px;height:44px}
+ #hqNav button{padding-block:3px;gap:2px;min-height:44px}
+}
+@media(max-height:715px) and (max-width:810px){
+ body.hqApp.withPlayer{--videoH:clamp(100px,calc(100dvh - var(--navh) - var(--top) - var(--bottom) - 165px),345px)}
+ .hqApp.withPlayer #localDock{overflow-y:auto}
+}
+@media(max-width:470px){
+ .inAppScreen .tv:not(.playing) .foot{gap:6px}
+ .inAppScreen .tv:not(.playing) .foot button{padding:8px 11px;font-size:14px;min-height:44px}
 }
 </style></head>
 <body>
@@ -3378,12 +3392,31 @@ function companionPage(label,url,back){
 }
 function playCheck(back){
  const onTV=root.classList.contains('tv');
- modal('YouTube playback','<p>HQ can read your linked playlists. Only YouTube can tell whether this player recognizes Premium.</p>'+
- (onTV?'':'<p><b>On the Surface</b> · Check that YouTube is signed in to your Premium account in the same browser profile. Blocking YouTube cookies can also cause ads.</p>')+
- '<p><b>On a TV</b> · FIERCE TV uses an embedded player. Signing in to the TV’s YouTube app may only cover playback in that app. If ads continue, try the same song in the signed-in YouTube app.</p>'+
- '<p class="sub">You can try a video below. This checks playback on this screen only.</p>'+
- '<iframe class="preview" title="YouTube playback test" allow="encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/'+catalog[1].id+'?playsinline=1" allowfullscreen></iframe>'+
+ const pick=onTV?latest?.q?.[0]:lane().q[0];
+ const track=ID.test(pick?.id||'')?pick:catalog[1];
+ const busy=()=>onTV?latest?.play:desk.lanes.some(l=>l.play);
+ const testName=track===pick?'Test current video':'Test a sample video';
+ modal('YouTube Premium','<p>HQ’s Google connection covers search and playlists. YouTube checks Premium separately in the player on each screen.</p>'+
+ (onTV?'<p>The TV’s YouTube app and FIERCE TV can have separate sign-ins. Check the same song in the signed-in YouTube app on this TV.</p>':
+ '<h3>Ads only in HQ?</h3><p>Use the same Firefox profile where YouTube plays ad-free. Firefox can keep YouTube’s sign-in cookies separate inside HQ.</p>'+
+ '<p><b>Between songs</b>, leave full screen and tap the shield beside the Firefox address bar on this HQ page. To test, turn off Enhanced Tracking Protection for this site only.</p>'+
+ '<p class="sub">Firefox reloads HQ and allows more tracking on this site. Guests and screens may need to reconnect. Retry the same song, then turn protection back on if ads continue. Keep your global settings unchanged.</p>'+
+ (bridge?'<p><b>After a reload</b>, reopen Host karaoke from the Surface launcher to restore USB sync and TV controls.</p>':'')+
+ (document.fullscreenElement?button('showShield','Exit full screen','ghost','expand'):''))+
+ (busy()?'<p><b>Playback is active.</b> Pause your queues before testing a video. Opening this help leaves your music playing.</p>':
+ '<p>'+escapeText(track.title||'YouTube video')+'</p>'+button('testPremium',testName,'accent','play'))+
  button('whyAds','Premium help on phone','ghost','phone'),back);
+ click('showShield',async()=>{
+  if(document.fullscreenElement)try{await document.exitFullscreen()}catch{toast('Use the Firefox menu to leave full screen.')}
+  if($('showShield')&&!document.fullscreenElement)$('showShield').hidden=true
+ });
+ click('testPremium',()=>{
+  if(busy())return playCheck(back);
+  modal(testName,'<p>'+escapeText(track.title||'YouTube video')+'</p>'+
+   '<iframe class="preview" title="YouTube playback test" allow="encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/'+track.id+'?playsinline=1" allowfullscreen></iframe>'+
+   '<p class="sub">Press play to check this screen. This test leaves the queue and saved position alone.</p>',()=>playCheck(back));
+  if(onTV)focusTV('exitModal')
+ });
  click('whyAds',()=>companionPage('YouTube Premium help','https://support.google.com/youtube/answer/7437519',()=>playCheck(back)));
  if(root.classList.contains('tv'))focusTV('exitModal')
 }
@@ -4630,6 +4663,7 @@ function bindGuestsHQ(){
 function settingsView(){
  return '<div class="hqSettings"><section class="hqCard"><h2>Accounts & devices</h2>'+
  hqJump('setYouTube','play','YouTube',ownerYT.live()?'Connected to HQ':'Sign in for playlists and search')+
+ hqJump('setPremium','hqAudio','YouTube Premium','Hearing ads? Check playback here')+
  hqJump('setServices','tv','Streaming services',desk.services.map(k=>serviceBy(k)?.name).filter(Boolean).join(' · '))+
  hqJump('setScreens','tv','Screens & remotes',bridge?'Surface controls available':'Pair FIERCE TV')+
  hqJump('setPrivacy','hqGear','Privacy & access','Review sharing and Google access')+'</section>'+
@@ -4642,6 +4676,7 @@ function settingsView(){
 }
 function bindSettings(){
  click('setYouTube',()=>ytAccount());click('setServices',()=>servicePanel(()=>{closeModal();refreshHQ()}));click('setScreens',()=>switchHQ('tv'));
+ click('setPremium',()=>playCheck());
  click('setPrivacy',()=>privacyPanel(closeModal));click('setAdvance',()=>hqTap('auto'));
  click('setRest',restHost);click('setNight',goodnightHQ);click('setExit',()=>hqTap('exitHost'))
 }
