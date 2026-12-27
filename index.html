@@ -365,6 +365,9 @@ body.hqApp{padding-left:var(--rail);overscroll-behavior:none;background:radial-g
 }
 
 /* FIERCE HQ host shell. The media dock never moves in the DOM. */
+#hqTop #updates{position:relative;display:flex;gap:7px;padding-inline:14px}
+#updates.available:after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:100%;background:#72dfba;box-shadow:0 0 0 3px #231c31}
+@media(max-width:780px){#hqTop #updates{font-size:0;gap:0;padding-inline:10px}}
 body.hqApp,body.hqApp.withPlayer{
  --rail:clamp(183px,16vw,246px);--gap:clamp(14px,1.4vw,23px);
  --pad:clamp(20px,2.55vw,44px);--top:clamp(76px,10.6vh,107px);--bottom:clamp(82px,10.5vh,108px);
@@ -2111,24 +2114,39 @@ document.addEventListener('keydown',e=>{
 
 const TVLINK='https://isaacslocum8.github.io/fierce-tv/';
 const HQORIGIN='http://127.0.0.1:18796';
+const inConsole=location.origin==='http://127.0.0.1:18798';
+let consoleUSB=false;
+function systemPanel(){if(inConsole&&bridge)bridge.postMessage({type:'settings'})}
+function cacheRooms(){
+ if(!inConsole||!consoleUSB||!bridge)return;
+ const data=[0,1].map(side=>{
+  const t=ticket(hostSlot(side));
+  return t?.trusted?{side,address:t.address,secret:t.secret,trusted:true}:null
+ });
+ bridge.postMessage({type:'rooms',data})
+}
 const deskKey='fierce.mic.210';
 let desk=createDesk(),bridge=null,hostPeer=null,pendingPair=null,modalTick=null;
 const clients=[null,null],reports=[{},{}];
 const lane=()=>desk.lanes[desk.active];
 function hostInit(){
  root.className='desk';initApp();
- [0,1].forEach(i=>reconnectScreen(i,nonceDelay()));
+ if(!inConsole)[0,1].forEach(i=>reconnectScreen(i,nonceDelay()));
  function nonceDelay(){return location.hash.startsWith('#hq-')?4800:1000}
  try{desk=restoreDesk(JSON.parse(localStorage.getItem(deskKey)))}catch{}
  const nonce=location.hash.match(/^#hq-([a-f0-9]{32})$/)?.[1];
- if(nonce&&window.opener){
+ const parentHQ=inConsole?window.parent:window.opener;
+ if(nonce&&parentHQ&&parentHQ!==window){
    root.innerHTML=brand('HQ')+'<p>Opening your lineup…</p>';
    window.addEventListener('message',e=>{
-    if(e.origin!==HQORIGIN||e.source!==window.opener||!e.ports[0]||e.data?.nonce!==nonce||bridge)return;
+    if(e.origin!==HQORIGIN||e.source!==parentHQ||!e.ports[0]||e.data?.nonce!==nonce||bridge)return;
     bridge=e.ports[0];
     bridge.onmessage=ev=>{
       if(ev.data?.type==='stored'){txt('storageLabel','Saved to HQ');return}
-      if(ev.data?.type==='error'){toast('HQ could not save. Keep this page open.');txt('storageLabel','Browser copy only');return}
+      if(ev.data?.type==='error'){toast('HQ could not save. Keep this page open.');txt('storageLabel','Session only');return}
+      if(inConsole&&ev.data?.type==='updateStatus'){
+        $('updates')?.classList.toggle('available',!!ev.data.available);return
+      }
       if(ev.data?.type==='focus'){
         if(typeof ev.data.section==='string'&&!resting&&$('cover').hidden)switchHQ(ev.data.section);
         window.focus();
@@ -2136,11 +2154,22 @@ function hostInit(){
       }
       if(ev.data?.type==='song'&&typeof ev.data.query==='string'&&!resting)choose(ev.data.edit===true&&lane().q.length?0:-1,'YouTube',ev.data.query.slice(0,120),ev.data.karaoke===false?'all':songFormat(ev.data.format));
     };
-    fromHQ(desk,e.data.state);saveLocal();draw();history.replaceState(null,'',location.pathname+'#host');
+    if(inConsole){
+      const rooms=e.data.rooms;
+      for(const i of [0,1]){
+       const r=rooms?.[i];
+       if(e.data.usb)remember(hostSlot(i),r?.trusted===true&&r.side===i&&/^\d{8}$/.test(r.address)&&/^[a-f0-9]{64}$/.test(r.secret)?r:null);
+       reconnectScreen(i,650)
+      }
+      consoleUSB=!!e.data.usb
+    }
+    fromHQ(desk,e.data.state);saveLocal();draw();
+    if(inConsole&&$('hqTab_home')&&$('hqPlayer')&&$('updates'))bridge.postMessage({type:'ready'});
+    else history.replaceState(null,'',location.pathname+'#host');
     window.addEventListener('pagehide',()=>{bridge?.postMessage({type:'exit'});bridge?.close?.();bridge=null},{once:true});
    });
-   window.opener.postMessage({type:'fierce-ready',nonce},HQORIGIN);
-   setTimeout(()=>{if(!bridge){draw();toast('Could not connect to the USB dashboard. Using browser storage.')}},4500);
+   parentHQ.postMessage({type:'fierce-ready',nonce},HQORIGIN);
+   setTimeout(()=>{if(!bridge&&!inConsole){draw();toast('Could not connect to the USB dashboard. Using browser storage.')}},4500);
  }else draw();
  setInterval(()=>{
    clients.forEach((c,i)=>{
@@ -2161,6 +2190,7 @@ function sync(){
 }
 function hostExit(){
  stopGuests();ownerYT.end();sync();
+ if(inConsole){closeModal();switchHQ('home');return}
  if(bridge){bridge.postMessage({type:'exit'});setTimeout(()=>window.close(),400)}
  else location.href=location.pathname
 }
@@ -3371,7 +3401,7 @@ function bindRail(){
    (bridge?button('tvPad','TV remote · OS 2.3','ghost','tv'):'')+button('pickSides','Karaoke + entertainment','accent','swap')+button('guideHQ','TV setup','ghost'));
   [0,1].forEach(i=>click('room'+i,()=>pairPanel(i)));click('tvPad',()=>tvPad(currentTV()));click('pickSides',()=>watchPanel());click('guideHQ',tvHelp)
  });
- click('fillScreen',goFull);click('sleepHQ',restHost)
+ click('fillScreen',goFull);click('updates',systemPanel);click('sleepHQ',restHost)
 }
 // Only the USB dashboard can activate this optional local panel. No room commands,
 // addresses, PINs or credentials pass through the party protocol or the public page.
@@ -3406,7 +3436,7 @@ function restHost(){
 }
 function enterHQRest(){
    sync();broadcast();draw();resting=true;
-   restFull=!document.fullscreenElement&&!!document.documentElement?.requestFullscreen;
+   restFull=!inConsole&&!document.fullscreenElement&&!!document.documentElement?.requestFullscreen;
    if(restFull)document.documentElement.requestFullscreen().catch(()=>{restFull=false});
    if(!clients.some(Boolean))wakeRequest?.release?.().catch(()=>{});
    $('wakeHQ').hidden=false;root.inert=true;$('localDock').inert=true;$('wakeHQ').focus({preventScroll:true})
@@ -3429,6 +3459,7 @@ function playCheck(back){
  const testName=track===pick?'Test current video':'Test a sample video';
  modal('YouTube Premium','<p>HQ’s Google connection covers search and playlists. YouTube checks Premium separately in the player on each screen.</p>'+
  (onTV?'<p>The TV’s YouTube app and FIERCE TV can have separate sign-ins. Check the same song in the signed-in YouTube app on this TV.</p>':
+ inConsole?'<p>Connecting your phone lets HQ search and read playlists. Your YouTube Premium player sign-in stays on your phone. Ads can still appear on the Surface or a TV.</p>':
  '<h3>Ads only in HQ?</h3><p>Use the same Firefox profile where YouTube plays ad-free. Firefox can keep YouTube’s sign-in cookies separate inside HQ.</p>'+
  '<p><b>Between songs</b>, leave full screen and tap the shield beside the Firefox address bar on this HQ page. To test, turn off Enhanced Tracking Protection for this site only.</p>'+
  '<p class="sub">Firefox reloads HQ and allows more tracking on this site. Guests and screens may need to reconnect. Retry the same song, then turn protection back on if ads continue. Keep your global settings unchanged.</p>'+
@@ -3742,16 +3773,168 @@ async function phoneMusic(key){
  }catch{offline()}
 }
 
+// The phone performs four read-only operations. Google credentials never leave it.
+const ownerPeerId=key=>'fierce-owner-1-'+key;
+const phoneOwner=(()=>{
+ let link=null,counter=0;
+ const live=()=>!!(link?.connected&&link.c?.open);
+ function stop(){
+  const x=link;link=null;if(!x)return;
+  clearTimeout(x.timer);for(const job of x.jobs.values())job.fail();
+  try{x.c?.close()}catch{}try{x.peer?.destroy()}catch{}
+ }
+ async function start(back,next){
+  stop();
+  const x=link={jobs:new Map()},key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+  modal('Connect YouTube','<div id="ownerPhone" class="stack"><p>Preparing a private code…</p></div>',back);
+  const box=$('ownerPhone');
+  modalCleanup=()=>{if(x===link&&!x.connected)stop()};
+  function lost(){
+   if(x!==link)return;
+   stop();
+   if(x.connected){forgetImports();ytLast=null;updateGuests();toast('Phone disconnected. Reconnect in YouTube.');return}
+   box.innerHTML='<p>Could not reach your phone. Check Wi-Fi and try again.</p>'+button('phoneAgain','New code','accent');
+   click('phoneAgain',()=>start(back,next))
+  }
+  x.timer=setTimeout(lost,300000);
+  try{
+   await peerLibrary();if(x!==link)return;
+   const p=x.peer=new Peer(ownerPeerId(key));p.on('error',lost);
+   p.on('open',()=>{
+    if(x!==link||x.c)return;
+    box.innerHTML='<div class="invite">'+qrSVG(TVLINK+'#owner-'+key)+'<div><h3>Scan with your phone</h3><p>Keep the phone page open for live search and playlists. Google sign-in stays on your phone.</p><p>Use your own phone only. This code expires in five minutes.</p></div></div>'
+   });
+   p.on('connection',c=>{
+    if(x!==link||x.c){c.on('open',()=>c.close());return}
+    x.c=c;c.on('close',lost);c.on('error',lost);
+    c.on('open',()=>{
+     if(x!==link)return;
+     const mark=receiverFingerprint(c,true);if(!mark)return lost();
+     box.innerHTML='<h3>Check your phone</h3><div class="verify">'+mark+'</div><p>Continue only when all three groups match your phone.</p>'+button('confirmMyPhone','Match and connect','accent');
+     click('confirmMyPhone',()=>{
+      if(x!==link||x.approved||receiverFingerprint(c,true)!==mark)return;
+      x.approved=true;box.innerHTML='<h3>Finish on your phone</h3><p>Approve read-only YouTube access. This dashboard will stay open.</p>';
+      if(!send(c,{type:'approved'}))lost()
+     })
+    });
+    c.on('data',m=>{
+     if(x!==link||!x.approved||!m)return;
+     if(m.type==='connected'&&!x.connected){
+      x.connected=true;clearTimeout(x.timer);modalCleanup=null;closeModal();updateGuests();next();return
+     }
+     if(m.type==='result'&&x.connected){
+      const job=x.jobs.get(m.id);if(!job)return;
+      if(!m.data||!Array.isArray(m.data.items)||m.data.items.length>50)job.fail();
+      else job.success(m.data)
+     }
+    })
+   })
+  }catch{lost()}
+ }
+ function read(op,args,signal){
+  return new Promise((resolve,reject)=>{
+   const x=link;if(!live()||signal?.aborted||x.jobs.size>=10)return reject(Error('Reconnect your phone.'));
+   const id=++counter;
+   const clear=()=>{x.jobs.delete(id);clearTimeout(timer);signal?.removeEventListener('abort',fail)};
+   const fail=()=>{clear();reject(Error('Check that your phone is connected to HQ.'))};
+   const timer=setTimeout(fail,18000);
+   x.jobs.set(id,{fail,success:data=>{clear();resolve(data)}});
+   signal?.addEventListener('abort',fail,{once:true});
+   if(!send(x.c,{type:'read',id,op,args}))fail()
+  })
+ }
+ return {live,start,read,stop}
+})();
+async function phoneConsole(key){
+ history.replaceState(null,'',location.pathname+'#phone');
+ root.className='guest phoneFlow';
+ root.innerHTML='<header>'+brand('HQ')+'</header><section class="stack card" id="phoneLinkPanel"></section>';
+ const box=$('phoneLinkPanel');
+ let peer,c,token='',matched=false,closed=false,inFlight=0;
+ const seenLists=new Set();
+ function show(markup){
+  box.innerHTML=markup+button('endOwner','Disconnect','ghost');
+  click('endOwner',end)
+ }
+ function end(){
+  if(closed)return;closed=true;token='';clearTimeout(timer);
+  try{c?.close()}catch{}try{peer?.destroy()}catch{}
+  box.innerHTML='<h2>Disconnected</h2><p>To reconnect, scan a new code from your Surface.</p>'
+ }
+ let timer=setTimeout(end,300000);
+ window.addEventListener('pagehide',end,{once:true});
+ show('<h2>Connecting to HQ…</h2>');
+ async function authorize(){
+  matched=true;
+  try{await loadPhoneGoogle()}catch{return end()}
+  if(closed)return;
+  show('<h2>Connect your YouTube account</h2><p>Allow this HQ to search YouTube and browse your playlists and song titles. Guests can request public songs through your account. Your login stays on your phone.</p><p id="ownerNote"></p>'+button('ownerGoogle','Continue with Google','accent')+
+   '<p class="sub">Uses the YouTube API Services with read-only access. <a href="https://www.youtube.com/t/terms">YouTube terms</a> · <a href="https://policies.google.com/privacy">Google privacy</a></p>');
+  const api=window.google.accounts.oauth2;
+  const retry=()=>{if(!closed)txt('ownerNote','Try again with the Google account approved for FIERCE HQ.')};
+  click('ownerGoogle',()=>{
+   try{api.initTokenClient({...youtubeConsent(),error_callback:retry,callback:r=>{
+    if(closed||token)return;
+    if(!r?.access_token||!api.hasGrantedAllScopes(r,readScopeHQ))return retry();
+    token=r.access_token;clearTimeout(timer);timer=setTimeout(end,Math.max(10,Math.min(3600,Number(r.expires_in)||3600)-30)*1000);
+    show('<h2>Connected to FIERCE HQ</h2><p>Keep this page open for live searches and playlists. You can disconnect at any time.</p>');
+    if(!send(c,{type:'connected'}))end()
+   }}).requestAccessToken()}catch{retry()}
+  })
+ }
+ async function read(m){
+  if(!token||!Number.isSafeInteger(m.id)||inFlight>=10||!m.args)return;
+  const {op,id,args:a}=m,abort=new AbortController(),alarm=setTimeout(()=>abort.abort(),15000);
+  let data=null;inFlight++;
+  try{
+   const pageToken=typeof a.pageToken==='string'?a.pageToken.slice(0,512):'';
+   const get=(path,fields,args)=>phoneRead(token,path,fields,args,abort.signal);
+   if(op==='lists'){
+    data=await get('playlists','nextPageToken,items(id,snippet(title),contentDetails(itemCount))',{mine:'true',pageToken});
+    for(const item of data.items)seenLists.add(item.id)
+   }else if(op==='items'&&seenLists.has(a.playlistId)){
+    data=await get('playlistItems','nextPageToken,items(snippet(title,videoOwnerChannelTitle),contentDetails(videoId))',{playlistId:a.playlistId,pageToken})
+   }else if(op==='search'&&okListText(a.q,240)){
+    data=await get('search','nextPageToken,items(id(videoId),snippet(title,channelTitle))',{part:'snippet',maxResults:'12',type:'video',q:a.q,videoEmbeddable:'true',videoSyndicated:'true',pageToken})
+   }else if(op==='public'&&Array.isArray(a.ids)&&a.ids.length>0&&a.ids.length<=12&&a.ids.every(v=>typeof v==='string'&&ID.test(v))){
+    data=await get('videos','items(id,status(privacyStatus,embeddable))',{part:'status',id:a.ids.join(','),maxResults:''})
+   }
+  }catch(e){if(e?.status===401)end()}
+  finally{inFlight--;clearTimeout(alarm)}
+  if(!closed)send(c,{type:'result',id,data})
+ }
+ try{
+  await peerLibrary();if(closed)return;
+  peer=new Peer();peer.on('error',end);peer.on('connection',other=>other.on('open',()=>other.close()));
+  peer.on('open',()=>{
+   if(closed||c)return;
+   c=peer.connect(ownerPeerId(key),{serialization:'json',reliable:true});if(!c)return end();
+   c.on('close',end);c.on('error',end);
+   c.on('open',()=>{
+    if(closed)return;
+    const mark=receiverFingerprint(c,false);if(!mark)return end();
+    show('<h2>Check the code</h2><div class="verify">'+mark+'</div><p>Compare all three groups on the Surface before you approve the connection.</p>')
+   });
+   c.on('data',m=>{
+    if(closed)return;
+    if(!matched&&m?.type==='approved')authorize();
+    else if(m?.type==='read')read(m)
+   })
+  })
+ }catch{end()}
+}
+
 // Owner only. The Google token stays in this controller tab and is never serialized.
 const ownerYT=(()=>{
  let access='',until=0,alarm=null,version=0,sdkPromise,renew=false;
- const live=()=>!!access&&Date.now()<until;
+ const live=()=>inConsole?phoneOwner.live():!!access&&Date.now()<until;
  function clear(forget=false){
   ++version;clearTimeout(alarm);access='';until=0;
   if(forget){renew=false;forgetImports();ytLast=null}
   if(invites)updateGuests()
  }
  function end(){
+  if(inConsole)phoneOwner.stop();
   clear(true)
  }
  function expired(){
@@ -3764,12 +3947,13 @@ const ownerYT=(()=>{
   if(!sdkPromise)sdkPromise=loadPhoneGoogle().catch(e=>{sdkPromise=null;throw e});
   return sdkPromise
  }
- function connectLabel(){return renew?'Continue with Google':'Connect YouTube'}
+ function connectLabel(){return inConsole?'Connect with phone':renew?'Continue with Google':'Connect YouTube'}
  function bind(back,after=null,id='ownerConnect',status='ownerBadge'){
   const node=$(id);if(!node)return;
   const here=()=>node.isConnected&&$(id)===node;
   const next=()=>after?after():browse(back);
   if(live()){node.onclick=next;return}
+  if(inConsole){node.onclick=()=>phoneOwner.start(back,next);return}
   node.disabled=true;
   sdk().then(()=>{
    if(!here())return;
@@ -3831,7 +4015,7 @@ const ownerYT=(()=>{
   if(!live())return ytAccount();
   const home=()=>ytAccount();
   return run('My YouTube playlists',back||home,async signal=>{
-   const data=await phoneRead(access,'playlists','nextPageToken,items(id,snippet(title),contentDetails(itemCount))',{mine:'true',pageToken},signal);
+   const data=inConsole?await phoneOwner.read('lists',{pageToken},signal):await phoneRead(access,'playlists','nextPageToken,items(id,snippet(title),contentDetails(itemCount))',{mine:'true',pageToken},signal);
    const rows=data.items.filter(x=>typeof x.id==='string'&&x.snippet?.title).slice(0,50).map(x=>({id:x.id,name:safeName(x.snippet.title,150),size:Number(x.contentDetails?.itemCount)||0}));
    return ()=>{
     modal('My YouTube playlists','<div class="spread wrap"><small class="mint">Playlists connected</small>'+button('ownerSong','Find a song','ghost','music')+'</div>'+
@@ -3849,7 +4033,7 @@ const ownerYT=(()=>{
   return run(row.name,back,async signal=>{
    const items=[];let pageToken='';
    for(let n=0;n<4;n++){
-    const data=await phoneRead(access,'playlistItems','nextPageToken,items(snippet(title,videoOwnerChannelTitle),contentDetails(videoId))',{playlistId:row.id,pageToken},signal);
+    const data=inConsole?await phoneOwner.read('items',{playlistId:row.id,pageToken},signal):await phoneRead(access,'playlistItems','nextPageToken,items(snippet(title,videoOwnerChannelTitle),contentDetails(videoId))',{playlistId:row.id,pageToken},signal);
     items.push(...phonePlaylistItems(data.items));pageToken=data.nextPageToken;if(!pageToken||signal.aborted)break
    }
    const entry=checkedImport({type:'playlist',name:row.name,items:items.slice(0,200)});
@@ -3864,6 +4048,7 @@ const ownerYT=(()=>{
   })
  }
  async function search(params,signal){
+  if(inConsole)return phoneOwner.read('search',{q:params.q,pageToken:params.pageToken},signal);
   if(!live()){expired();throw {reason:'owner_expired'}}
   const v=version;
   const url=new URL('https://youtube.googleapis.com/youtube/v3/search');
@@ -3883,7 +4068,7 @@ const ownerYT=(()=>{
  async function publicHits(items,signal){
   if(!items.length||!live())return [];
   const stamp=version;
-  const result=await phoneRead(access,'videos','items(id,status(privacyStatus,embeddable))',{part:'status',id:items.map(i=>i.id).join(','),maxResults:''},signal);
+  const result=inConsole?await phoneOwner.read('public',{ids:items.map(i=>i.id)},signal):await phoneRead(access,'videos','items(id,status(privacyStatus,embeddable))',{part:'status',id:items.map(i=>i.id).join(','),maxResults:''},signal);
   if(stamp!==version||!live())return [];
   const ok=new Set(result.items.filter(t=>t.status?.privacyStatus==='public'&&t.status?.embeddable===true).map(t=>t.id));
   return items.filter(t=>ok.has(t.id))
@@ -3909,6 +4094,7 @@ function ticket(k){
  return null
 }
 function remember(k,r){
+ if(inConsole&&consoleUSB&&k.startsWith('host'))Promise.resolve().then(cacheRooms);
  try{sessionStorage.removeItem(keyName(k))}catch{}
  try{
   if(r?.trusted){
@@ -4512,7 +4698,7 @@ function hqShell(){
  ).join('')+'</div>'+button('ytAccount','YouTube','','play')+'</nav>'+
  '<div id="hqTop"><h1 id="hqTitle">'+hqTabInfo()[1]+'</h1><div class="hqHeadTools"><time id="hqClock"></time>'+
  '<button id="hqModeMenu" aria-label="Choose mode"><span id="hqActiveMode"></span>'+ico('hqDown')+'</button>'+
- hqBtn('sleepHQ','moon','Rest')+hqBtn('fillScreen','expand','Full screen')+'</div></div>'
+ hqBtn('sleepHQ','moon','Rest')+(inConsole?'<button type="button" id="updates" aria-label="System and updates">'+ico('hqGear')+'System</button>':hqBtn('fillScreen','expand','Full screen'))+'</div></div>'
 }
 function hqTransport(){
  const l=lane(),s=l.q[0],active=!!s&&l.play;
@@ -4706,6 +4892,7 @@ function bindGuestsHQ(){
 }
 function settingsView(){
  return '<div class="hqSettings"><section class="hqCard"><h2>Accounts & devices</h2>'+
+ (inConsole?hqJump('openSystem','hqGear','System & updates','Wi-Fi, Bluetooth, power and signed updates'):'')+
  hqJump('setYouTube','play','YouTube',ownerYT.live()?'Connected to HQ':'Sign in for playlists and search')+
  hqJump('setPremium','hqAudio','YouTube Premium','Hearing ads? Check playback here')+
  hqJump('setServices','tv','Streaming services',desk.services.map(k=>serviceBy(k)?.name).filter(Boolean).join(' · '))+
@@ -4715,10 +4902,12 @@ function settingsView(){
  hqJump('setAdvance','next','Auto-next · '+(lane().auto?'On':'Off'),'Start the next song automatically')+
  hqJump('setRest','moon','Rest','Darken the screen until you tap')+
  hqJump('setNight','hqBed','Goodnight','Pause queues and close guest requests')+
- hqJump('setExit','close',bridge?'Return to Surface launcher':'End session','Stop playback and disconnect screens')+'</section></div>'+
- '<section class="hqCard hqUpdate"><h3>FIERCE HQ · Dashboard 2.4</h3><p>'+ (bridge?'Connected to the Surface launcher. The main queue and saved songs sync to the USB. Use Updates on the launcher for system releases.':'Web dashboard. This browser saves the queue and favorite songs. For USB sync and the local TV remote, open HQ from the Surface launcher.')+'</p><p>To refresh between parties, end this session and reopen HQ from the launcher. Switching sections keeps the player running.</p></section>'
+ hqJump('setExit','close',bridge&&!inConsole?'Return to Surface launcher':'End session','Stop playback and disconnect screens')+'</section></div>'+
+ (inConsole?'<section class="hqCard hqUpdate"><h3>FIERCE HQ · 2.5</h3><p>'+(consoleUSB?'USB connected. The main queue, saved songs and paired TV rooms are saved on this Surface.':'Temporary session. Changes may be lost at shutdown.')+'</p></section>':
+ '<section class="hqCard hqUpdate"><h3>FIERCE HQ · Web dashboard</h3><p>'+ (bridge?'Connected to the Surface launcher. The main queue and saved songs sync to the USB. Use Updates on the launcher for system releases.':'This browser saves the queue and favorite songs. For USB sync and the local TV remote, open HQ on the Surface.')+'</p><p>Switching sections keeps the player running.</p></section>')
 }
 function bindSettings(){
+ click('openSystem',systemPanel);
  click('setYouTube',()=>ytAccount());click('setServices',()=>servicePanel(()=>{closeModal();refreshHQ()}));click('setScreens',()=>switchHQ('tv'));
  click('setPremium',()=>playCheck());
  click('setPrivacy',()=>privacyPanel(closeModal));click('setAdvance',()=>hqTap('auto'));
@@ -5022,7 +5211,8 @@ function localPlayer(key){
  timerId=setInterval(()=>{if(Date.now()-seenAt>75000)stopped('HQ disconnected.');else monitor()},2000);
  link.postMessage({type:'ready'});awake()
 }
-if(/^#playlists-[a-f0-9]{32}$/.test(location.hash))phoneMusic(location.hash.slice(11));
+if(/^#owner-[a-f0-9]{32}$/.test(location.hash)&&!inConsole)phoneConsole(location.hash.slice(7));
+else if(/^#playlists-[a-f0-9]{32}$/.test(location.hash))phoneMusic(location.hash.slice(11));
 else if(/^#guest-[a-f0-9]{32}$/.test(location.hash))guestInit(location.hash.slice(7));
 else if(/^#screen-[a-f0-9]{32}$/.test(location.hash))localPlayer(location.hash.slice(8));
 else if(/^#(host|hq-)/.test(location.hash))hostInit();else if(preferredScreen>=0||ticket(tvSlot()))startPair();else tvHome();
