@@ -177,6 +177,10 @@ body.hqApp{padding-left:var(--rail);overscroll-behavior:none;background:radial-g
 @media(max-height:590px) and (min-width:650px){#modal:has(#pairKeys){display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}#modal:has(#pairKeys) .top{grid-column:span 2}#pairKeys{grid-column:2;grid-row:2/7}}
 #localPad{border:0;width:100%;height:min(580px,72vh);height:min(580px,72dvh);border-radius:14px;background:#1c1929}
 .hqApp #modal details>summary{padding:14px 4px;cursor:pointer;color:#e2d1fa;font-weight:650;min-height:48px}.hqApp #modal details .flex{margin-top:10px}.hqApp #ownerConnect{font-weight:750;min-height:58px;width:100%}.hqApp #ownerBadge{line-height:1.45}
+/* Keep swipes on art, titles and preview buttons in the vertical list. */
+#results button,.track,.gHit,.playlistItem button{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.track img,.gHit img{-webkit-user-drag:none;pointer-events:none}
+#results{overflow-anchor:none}
 </style></head>
 <body>
 <div id="localDock" hidden></div>
@@ -1455,6 +1459,46 @@ var QRUtil = {
 module.exports = QRUtil;
 
 }},cache={}; function load(id){if(cache[id])return cache[id];const m={exports:{}};modules[id](m,load);return cache[id]=m.exports}return load('./index')})();
+// Keep native scrolling. A gesture can only activate the control where it started.
+(() => {
+ const selector='button,a,summary,label,input[type="checkbox"],[role="button"]';
+ const control=n=>n?.closest?.(selector)||null;
+ const now=()=>Date.now();
+ let press=null, moving=null, lastMove=-Infinity;
+ const relates=(container,node)=>container===document||!!container?.contains?.(node);
+ const listen=(event,fn)=>document.addEventListener?.(event,fn,{capture:true,passive:true});
+ listen('scroll',e=>{
+   moving=e.target;lastMove=now();
+   if(press && relates(moving,press.target))press.drag=true
+ });
+ listen('pointerdown',e=>{
+   if(e.isPrimary===false){if(press)press.drag=true;return}
+   const target=control(e.target);
+   const touch=e.pointerType!=='mouse'||e.sourceCapabilities?.firesTouchEvents;
+   press={id:e.pointerId,x:e.clientX,y:e.clientY,target,ended:0,
+     drag:!!(touch&&now()-lastMove<140&&relates(moving,e.target))}
+ });
+ function check(e){
+   if(press?.id!==e.pointerId||!press||press.ended)return;
+   if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>=10)press.drag=true;
+   if(e.type!=='pointermove'){
+     if(e.type==='pointercancel')press.drag=true;
+     press.ended=now()
+   }
+ }
+ for(const event of ['pointermove','pointerup','pointercancel'])listen(event,check);
+ document.addEventListener?.('click',e=>{
+   // Keyboard, remote OK, assistive technology and application .click() keep working.
+   if(!press||e.detail===0&&!e.pointerType||e.isTrusted===false)return;
+   if(press.ended&&now()-press.ended>700){press=null;return}
+   const current=control(e.target);
+   if(!current&&!press.target)return;
+   const stop=press.drag||press.target!==current||press.target?.isConnected===false;
+   if(stop){e.preventDefault();e.stopImmediatePropagation()}
+   else press=null
+ },true)
+})();
+
 'use strict';
 const tvNames=['Inside','Outside'];
 const ID=/^[\w-]{11}$/;
@@ -1473,6 +1517,11 @@ function videoId(value){
  }catch{return ''}
 }
 function normal(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function songMatches(query,description){
+ const words=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').match(/[\p{L}\p{N}]+/gu)||[];
+ const text=words(description).join('');
+ return words(query).every(word=>text.includes(word))
+}
 function matchTitle(q){const n=normal(q);return n&&catalog.find(t=>[t.title,t.title+' '+t.artist,t.artist+' '+t.title].map(normal).includes(n))}
 function decodePair(pair){
  const [singer,name]=pair, m=name.match(/^(.*?) \[yt:([\w-]{11})\]$/);
@@ -2086,7 +2135,7 @@ function keyboard(target,open=true){
 function field(id,hint,max,value='',type='text'){
  return '<input type="'+type+'" id="'+id+'" maxlength="'+max+'" aria-label="'+escapeText(hint)+'" placeholder="'+escapeText(hint)+'" value="'+escapeText(value)+'" autocomplete="off" autocapitalize="words">'
 }
-function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true,album=-1,request=null){
+function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true,album=-1,request=null,position=0){
  const l=lane(),old=l.q[index],tabs=['YouTube','Playlists','All','Saved','Country','Pop','Rock','Duets','Link'];
  const term=prior||(old&&(!old.id||l.blocked===old.id)?old.title:'');
  modal(old?'Choose replacement':request?'Song for '+request.name:tab==='Preview'?'Preview songs':'Add a singer',
@@ -2095,12 +2144,13 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
  '<div class="spread wrap" id="ytbar"><div class="flex">'+button('karaokeOnly','Karaoke','tune')+button('allVideos','All videos','tune')+'</div>'+button('ytSetup','Search setup','tune ghost')+'</div>'+
  '<div id="results" aria-live="polite"></div><div class="flex wrap" id="linkRow">'+button('paste','Use a YouTube link','ghost grow')+'</div><div id="keys" class="kb" hidden></div>');
  const query=$('query'),results=$('results');
- let revision=0;
- const back=()=>choose(index,tab,query.value,karaoke,album,request);
+ let revision=0,pending='',resume=position;
+ const back=()=>choose(index,tab,query.value,karaoke,album,request,resume);
  const setup=()=>searchSetup(back,()=>{choose(index,'YouTube',query.value,karaoke,album,request);if(query.value.trim())$('findYT').click()});
- const searchTerm=()=>{const v=query.value.trim();return v+(karaoke&&!/\bkaraoke\b/i.test(v)?' karaoke':'')};
+ const searchTerm=()=>{const v=query.value.trim().replace(/\s+/g,' ');return v+(karaoke&&!/\bkaraoke\b/i.test(v)?' karaoke':'')};
+ const savedSearch=q=>ytLast?.q.toLowerCase()===q.toLowerCase()&&Date.now()-ytLast.at<900000;
  function display(){
-  revision++;cleanModal();
+  revision++;cleanModal();pending='';results.scrollTop=0;
   const value=query.value.trim(),v=videoId(value),q=normal(value);
   tabs.forEach((t,j)=>$('filter'+j).setAttribute('aria-pressed',String(t===tab||tab==='Preview'&&t==='All')));
   $('ytbar').hidden=tab!=='YouTube';
@@ -2116,12 +2166,12 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
     imports.forEach((p,i)=>click('album'+i,()=>{album=i;query.value='';display()}));
     click('nextPlaylist',()=>ownerYT.live()?ownerYT.browse(back):ytAccount(false,back));return
    }
-   renderYT({items:entry.items.filter(x=>!q||normal(x.title+' '+x.channel).includes(q)),q:entry.name});
+   renderYT({items:entry.items.filter(x=>songMatches(value,x.title+' '+x.channel)),q:entry.name});
    results.insertAdjacentHTML('afterbegin',button('allLists','All playlists','ghost tune'));
    click('allLists',()=>{album=-1;query.value='';display()});return
   }
   if(tab==='Preview'){
-   const titles=catalog.filter(x=>!q||normal(x.title+' '+x.artist).includes(q));
+   const titles=catalog.filter(x=>songMatches(value,x.title+' '+x.artist));
    renderYT({items:titles.map(t=>({...t,channel:t.artist})),q:'Karaoke picks'});return
   }
   if(v&&(value.includes('/')||tab==='Link')){
@@ -2133,11 +2183,11 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
     results.innerHTML='<p>Connect YouTube search to see thumbnails and choose a version here. Picks, saved songs and links work now.</p><div class="flex wrap">'+button('recvSearch','Connect YouTube','accent grow')+button('configure','Manual setup','ghost grow')+'</div>';
     click('recvSearch',()=>ytAccount(false,back));click('configure',setup);return
    }
-   if(value&&ytLast?.q===searchTerm()&&Date.now()-ytLast.at<900000)return renderYT(ytLast);
+   if(value&&savedSearch(searchTerm()))return renderYT(ytLast);
    results.innerHTML='<p>'+(value?'Tap Search YouTube for matching videos.':'Enter a title or artist. Karaoke adds “karaoke” to your search. Choose All videos for the exact words you type.')+'</p>';return
   }
   const all=tab==='Saved'?desk.stars:catalog;
-  const shown=all.filter(t=>(!l.blocked||index!==0||t.id!==l.blocked)&&(tab==='Saved'||tab==='All'||t.genre===tab)&&(!q||normal(t.title+' '+t.artist+' '+(t.singer||'')).includes(q)||normal(t.artist+t.title).includes(q)));
+  const shown=all.filter(t=>(!l.blocked||index!==0||t.id!==l.blocked)&&(tab==='Saved'||tab==='All'||t.genre===tab)&&songMatches(value,[t.title,t.artist,t.singer].filter(Boolean).join(' ')));
   results.innerHTML=shown.map((t,j)=>'<button class="track" id="track'+j+'"><span class="badge">'+ico(tab==='Saved'?'heart':'music')+'</span><span class="grow"><b>'+escapeText(t.title)+'</b><span class="sub">'+escapeText([t.artist,t.singer].filter(Boolean).join(' · '))+'</span></span>'+ico('plus')+'</button>').join('')||
   '<p>'+(tab==='Saved'?'Save a song with the heart on the player.':'No match here. Try Search YouTube.')+'</p>';
   shown.forEach((t,j)=>click('track'+j,()=>t.id?pick(t):pasteLink(t.title,t.singer)));
@@ -2155,7 +2205,7 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
     hits.map((t,j)=>'<div class="ytHit"><button class="track" id="hit'+j+'"><img loading="lazy" referrerpolicy="no-referrer" width="120" height="68" alt="" src="https://i.ytimg.com/vi/'+t.id+'/mqdefault.jpg"><span class="grow"><b>'+escapeText(t.title)+'</b><span class="sub">'+escapeText(t.channel)+'</span></span>'+ico('plus')+'</button>'+button('preview'+j,'Preview','ghost tune','play')+'</div>').join('')+
     (!hits.length?'<p>No matching videos. Try another title.</p>':'')+
     (data.token&&hits.length<60?button('moreYT','More videos','full'):'');
-   hits.forEach((t,j)=>{click('hit'+j,()=>pick(t));click('preview'+j,()=>youtubePreview(t,pick,back))});
+   hits.forEach((t,j)=>{click('hit'+j,()=>pick(t));click('preview'+j,()=>{resume=results.scrollTop;youtubePreview(t,pick,back)})});
    click('moreYT',()=>find(data))
  }
  async function find(more=null){
@@ -2165,9 +2215,13 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
   if(videoId(value)&&value.includes('/')){display();return}
   if(!searchReady())return display();
   const q=searchTerm();
-  if(!more&&ytLast?.q===q&&Date.now()-ytLast.at<900000)return display();
+  if(pending===q)return;
+  if(!more&&savedSearch(q))return display();
+  const offset=more?results.scrollTop:0;
   display();
-  const id=++revision,signal=cancelYT(),offset=more?results.scrollTop:0;
+  pending=q;
+  const id=++revision,signal=cancelYT();
+  results.scrollTop=offset;
   if(more&&$('moreYT')){$('moreYT').disabled=true;txt('moreYT','Loading…')}
   else results.innerHTML='<p>Searching YouTube…</p>';
   try{
@@ -2177,19 +2231,25 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
    ytLast={q,items,token:next.token,at:Date.now()};renderYT(ytLast);results.scrollTop=offset
   }catch(e){
    if(signal.aborted||!results.isConnected||id!==revision)return;
-   if(more){renderYT(more);toast(searchError(e))}
+   if(more){renderYT(more);results.scrollTop=offset;toast(searchError(e))}
    else{results.innerHTML='<p>'+escapeText(searchError(e))+'</p>'+button('retryYT','Try again','ghost');click('retryYT',()=>find())}
-  }
+  }finally{if(id===revision)pending=''}
  }
  query.oninput=display;
  query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find()}};
  if(navigator.maxTouchPoints>0&&window.innerWidth>700)query.inputMode='none';
  query.onfocus=()=>{if(navigator.maxTouchPoints>0&&window.innerWidth>700)keyboard(query)};
  click('findYT',()=>find());click('ytSetup',setup);
- click('karaokeOnly',()=>{karaoke=true;display()});click('allVideos',()=>{karaoke=false;display()});
+ function changeFilter(k){
+   if(karaoke===k)return;
+   const refresh=!!pending||savedSearch(searchTerm());
+   karaoke=k;display();if(refresh&&query.value.trim())return find()
+ }
+ click('karaokeOnly',()=>changeFilter(true));click('allVideos',()=>changeFilter(false));
  click('kb',()=>{query.inputMode='none';keyboard(query,$('keys').hidden)});
  click('paste',()=>pasteLink(query.value));
  tabs.forEach((t,j)=>click('filter'+j,()=>{if(t==='Link')return pasteLink(query.value);if(t==='Playlists')album=-1;tab=t;display()}));display();
+ results.scrollTop=position;
  function pasteLink(title,singer){
   const v=videoId(title);modal('Add a YouTube video','<p>Paste a YouTube or YouTube Music share link. Choose a video with on-screen lyrics.</p>'+
    field('link','Paste a YouTube link',512,v?title:'','url')+button('readPaste','Paste from clipboard','ghost')+button('useLink','Continue','accent'),back);
@@ -2200,6 +2260,7 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
   });
  }
  function pick(t){
+  if(results.isConnected)resume=results.scrollTop;
   const requireName=!t.title||!t.artist;
   modal('Who’s singing?',(requireName?(t.channel?'<p class="sub">YouTube · '+escapeText(t.channel)+' · Edit the title for your lineup.</p>':'')+field('customTitle','Song title',73,lineupTitle(t)):'<h3>'+escapeText(t.title)+'</h3><p>'+escapeText(t.artist)+'</p>')+
    field('who','Singer or duo',28,old?.singer||request?.name||t.singer||'')+
@@ -2369,7 +2430,7 @@ function watchBoard(f,previous){
  const link=escapeText(launchURL(f.show));
  root.innerHTML='<header>'+brand()+'<span class="label mint">'+tvNames[f.screen]+' TV · Entertainment</span></header>'+
  '<section class="welcome watchHero" style="--tone:'+p.tone+'"><div class="stadium" aria-hidden="true">'+ico('tv')+'</div><div class="copy"><div class="label">Host pick &nbsp; / &nbsp; '+escapeText(name)+'</div><h1>'+escapeText(f.show.title)+'</h1>'+
- '<p id="launchNote">Open the service and select your program. If this browser isn’t supported, press Home and use the '+escapeText(name)+' TV app.</p>'+
+ '<p id="launchNote">My Space opens the installed '+escapeText(name)+' app when available. Use the HQ remote to choose your program.</p>'+
  (window.parent&&window.parent!==window?button('launchService','Show phone QR','white','tv'):'<a id="launchService" class="white" rel="noopener noreferrer" target="_blank" href="'+link+'">'+ico('play')+'Open '+escapeText(name)+'</a>')+'</div></section>'+
  '<div class="foot"><span>Karaoke continues on the '+tvNames[1-f.screen].toLowerCase()+' TV. Reconnect here if the TV suspends this page.</span>'+button('leave','Disconnect','ghost')+'</div>';
  click('launchService',()=>{if(window.parent&&window.parent!==window)return companionPage(name,launchURL(f.show));$('launchService').dataset.opened='1';send(channel,{type:'watchStatus',opened:true});txt('launchNote','If nothing opens, use Home on the remote and choose '+name+'. Return to FIERCE TV for the next pick.')});
@@ -2396,7 +2457,7 @@ function guestPicker(c,form,offline){
  }
  function showRows(message=''){
   const q=$('guestQuery').value.trim().toLowerCase();
-  const rows=hits===null?pool.filter(t=>(t.title+' '+t.channel).toLowerCase().includes(q)):hits;
+  const rows=hits===null?pool.filter(t=>songMatches(q,t.title+' '+t.channel)):hits;
   $('guestByTitle').hidden=!searchable||!q||!!active;
   $('guestFind').hidden=!searchable;
   $('guestQuery').enterKeyHint=searchable?'search':'done';
@@ -2731,23 +2792,24 @@ async function guestInit(key){
  }catch{offline()}
 }
 
-// Optional bookmarks start pairing. They never approve a host automatically.
+// Opening a room starts pairing. Only HQ can confirm the code.
 const tvStartNames=['inside','outside'];
 const preferredScreen=tvStartNames.indexOf(location.hash.slice(1));
 const quickURL=i=>TVLINK+'#'+tvStartNames[i];
 function launcherHint(i){
- return i===0?'On Google TV, bookmark this link in TV Bro. Put the browser next to your streaming apps in Projectivy.':'On Fire TV, bookmark this link in Silk. On the Silk tile in Homestead, hold Select or press Menu and choose Pin to front.'
+ return i===0?'Use the TCL build of My Space TV in the living room. TV Bro also works with this address.':'Use the Insignia build of My Space TV outside. Silk also works with this address.'
 }
 function launchGuide(back){
- modal('Your TV home screens','<p>Keep your launcher. Bookmark the matching link on each TV for a direct route to its pairing code. Approve from HQ with the numbers on the TV.</p>'+
+ modal('My Space TV','<p>Choose <b>FIERCE TV</b> in the first spot on the My Space home screen. Each TV opens its own room. Older versions can still open the links below in a TV browser.</p>'+
  tvNames.map((name,i)=>'<div class="guide"><small class="mint">'+name+' · '+(i?'Fire TV':'Google TV')+'</small><p>'+launcherHint(i)+'</p><strong>'+quickURL(i)+'</strong></div>').join('')+
- '<p>Keep Paramount+, YouTube TV, Netflix and Prime Video near the browser. If Open takes you to a website that can’t play, use Home to select the app. Return to the browser when you want another pick.</p>',back);
+ '<p>My Space TV 0.9 can open installed streaming apps. Choose a program with the HQ remote. Press Back to return, or go Home and open FIERCE TV again.</p>',back);
  if(root.classList.contains('tv'))focusTV('exitModal')
 }
 function tvHelp(){
- modal('Connect your TVs','<p>Open this page on each TV and select Pair this TV. In HQ, tap the matching Inside or Outside tile. Type the eight digits, then the new six digits in HQ. Keep both tabs open for automatic reconnection for up to six hours. The TV browser may require a first Play.</p><h3>'+TVLINK+'</h3>'+
- button('guides','Homestead & Projectivy shortcuts','ghost','tv')+
- '<p><b>Video + lineup</b> displays the next singers on the other TV. Tap the audio button to swap.</p><p><b>Mirror</b> plays the same video with sound on one TV. Buffering or ads may cause drift.</p><p><b>Separate</b> gives each TV its own karaoke queue. The outside queue stays in this browser.</p><p><b>Entertainment</b> puts karaoke on one TV and a streaming pick on the other. Use Suggestions to invite friends by QR code.</p><p>Keep HQ open on the same network. Connect your speaker to the karaoke TV and plug the mic receiver into the speaker. YouTube decides Premium benefits using the browser playing the video. The playlist connection on your phone is separate.</p>');
+ modal('Connect your TVs','<h3>1 · Pair the remote</h3><p>Use the same home Wi-Fi. In the Surface version of HQ, open Screens → TV remote. Choose a room and enter the TV’s local IP address. Tap Show code on TV and enter the code here. Repeat for the other room. This needs OS 2.3.</p>'+
+ '<h3>2 · Connect the karaoke screen</h3><p>Open FIERCE TV in My Space TV. Choose Inside or Outside in HQ. Type the eight digits on the TV, then the new six digits. Leave both screens open to reconnect for up to six hours. An initial Play may be needed.</p>'+
+ button('guides','My Space TV setup','ghost','tv')+
+ '<p><b>Video + lineup</b> shows the singers on the other TV. Use the audio button to swap.</p><p><b>Mirror</b> plays the same video with sound on one TV. Buffering or ads may cause drift.</p><p><b>Separate</b> gives each TV its own karaoke queue. The outside queue stays in this HQ session.</p><p><b>Entertainment</b> puts karaoke on one TV and a streaming pick on the other. Invite friends in Guests.</p><p>Connect your speaker to the karaoke TV and plug the mic receiver into the speaker. YouTube playlist access in HQ does not sign the TV in to Premium.</p>');
  click('guides',()=>launchGuide(tvHelp))
 }
 
@@ -3348,7 +3410,7 @@ function lostTV(i){
 function connectScreen(i){
  let entry='',phase='address',address='',active=null;
  const keys=[1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'];
- modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">Open <b>'+escapeText(quickURL(i))+'</b> on the '+tvNames[i]+' TV. Enter the eight digits shown there.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play')+
+ modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">On the '+tvNames[i]+' TV, open <b>My Space → FIERCE TV</b> or visit '+escapeText(quickURL(i))+'. Type the eight digits shown there.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play')+
  (ticket(hostSlot(i))?button('retryPair','Reconnect previous TV','ghost')+button('forgetPair','Forget previous TV','ghost danger'):''));
  click('retryPair',()=>{closeModal();reconnectScreen(i,10)});
  click('forgetPair',()=>{remember(hostSlot(i),null);clearTimeout(retryLinks[i]);closeModal();toast('Saved screen forgotten')});
@@ -3403,7 +3465,7 @@ function connectScreen(i){
     if(pendingPair!==c||!valid()||!m)return;
     if(m.type==='challenge'&&phase==='opening'){
      phase='confirm';entry='';b.textContent='Pair TV';show();
-     txt('pairGuide','Type the new six digits shown on the '+tvNames[i]+' TV.');txt('pairInfo','The TV can reconnect for six hours in these tabs. Disconnect to forget it.');return
+     txt('pairGuide','Type the new six digits shown on the '+tvNames[i]+' TV.');txt('pairInfo','The TV can reconnect for up to six hours while both screens stay open. Disconnect to forget it.');return
     }
     if(m.type==='verified'&&phase==='checking'&&/^[a-f0-9]{64}$/.test(m.secret)){
      return accept(c,{secret:m.secret,address,side:i,until:Date.now()+21600000})
