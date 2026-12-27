@@ -2129,10 +2129,15 @@ function hostInit(){
     bridge.onmessage=ev=>{
       if(ev.data?.type==='stored'){txt('storageLabel','Saved to HQ');return}
       if(ev.data?.type==='error'){toast('HQ could not save. Keep this page open.');txt('storageLabel','Browser copy only');return}
-      if(ev.data?.type==='focus')window.focus();
+      if(ev.data?.type==='focus'){
+        if(typeof ev.data.section==='string'&&!resting&&$('cover').hidden)switchHQ(ev.data.section);
+        window.focus();
+        return
+      }
       if(ev.data?.type==='song'&&typeof ev.data.query==='string'&&!resting)choose(ev.data.edit===true&&lane().q.length?0:-1,'YouTube',ev.data.query.slice(0,120),ev.data.karaoke===false?'all':songFormat(ev.data.format));
     };
     fromHQ(desk,e.data.state);saveLocal();draw();history.replaceState(null,'',location.pathname+'#host');
+    window.addEventListener('pagehide',()=>{bridge?.postMessage({type:'exit'});bridge?.close?.();bridge=null},{once:true});
    });
    window.opener.postMessage({type:'fierce-ready',nonce},HQORIGIN);
    setTimeout(()=>{if(!bridge){draw();toast('Could not connect to the USB dashboard. Using browser storage.')}},4500);
@@ -4683,7 +4688,7 @@ function settingsView(){
  hqJump('setRest','moon','Rest','Darken the screen until you tap')+
  hqJump('setNight','hqBed','Goodnight','Pause queues and close guest requests')+
  hqJump('setExit','close',bridge?'Return to Surface launcher':'End session','Stop playback and disconnect screens')+'</section></div>'+
- '<section class="hqCard hqUpdate"><h3>FIERCE HQ</h3><p>'+ (bridge?'Connected to the Surface launcher. The main queue and saved songs sync to the USB. Use Updates on the launcher for system releases.':'Web dashboard. This browser saves the queue and favorite songs. For the local TV remote, open HQ from the Surface launcher.')+'</p><p>New dashboard releases load when you reopen HQ. Finish playback before reloading.</p></section>'
+ '<section class="hqCard hqUpdate"><h3>FIERCE HQ · Dashboard 2.4</h3><p>'+ (bridge?'Connected to the Surface launcher. The main queue and saved songs sync to the USB. Use Updates on the launcher for system releases.':'Web dashboard. This browser saves the queue and favorite songs. For USB sync and the local TV remote, open HQ from the Surface launcher.')+'</p><p>To refresh between parties, end this session and reopen HQ from the launcher. Switching sections keeps the player running.</p></section>'
 }
 function bindSettings(){
  click('setYouTube',()=>ytAccount());click('setServices',()=>servicePanel(()=>{closeModal();refreshHQ()}));click('setScreens',()=>switchHQ('tv'));
