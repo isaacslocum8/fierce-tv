@@ -94,6 +94,41 @@ select{font:inherit;color:#fff;background:#191626;border:1px solid #514861;borde
 @media(min-width:555px) and (max-width:760px){.ytHit .track{flex-wrap:nowrap}.ytHit .track .grow{flex:1 1 0}.ytHit img{width:116px;height:66px}.query{flex-wrap:nowrap}.query .youtube{flex:0 1 auto}}
 @media(max-width:475px){.query .youtube{min-height:46px}.desk header button{flex-basis:46%}.query input{font-size:16px;padding-inline:10px}#modal{gap:10px}#modal .tabs{margin:0 -4px}.sidePick{padding:10px}.kb button{font-size:.78rem;padding:0}.tile b{font-size:1.02em}}
 
+.guest:has(#guestForm){padding:clamp(16px,4vh,44px) 14px calc(28px + env(safe-area-inset-bottom))}
+.guest:has(#guestForm) header{margin:0 3px clamp(17px,3vh,30px)}
+.guest:has(#guestForm) .card{padding:clamp(16px,4vw,24px);gap:12px;background:linear-gradient(155deg,#422065 0%,#211a33 42%,#181624 100%)}
+.guest:has(#guestForm) h1{font-size:clamp(30px,7.8vw,42px);letter-spacing:-.05em}
+#guestNote{font-size:.94rem;font-weight:550}
+#guestForm{gap:17px;min-width:0}
+#guestForm input,#guestForm select{font-size:17px;min-height:52px;padding:13px 14px;border-radius:13px}
+#guestForm label{font-size:16px}
+#guestModes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;background:#110c1d96;border:1px solid #ffffff13;border-radius:17px}
+#guestModes button{min-height:46px;padding:10px 5px;font-size:16px;border-radius:12px;letter-spacing:-.02em}
+#guestModes button[aria-pressed=false]{background:transparent;color:#d7cce5}
+#guestForm #guestFind{background:#cc2147;font-size:17px}
+#guestSongs,#guestSend,#guestChosen{gap:11px}
+#guestRows:empty{display:none}
+#guestRows small{display:block;color:#e1cdf7;padding:5px 0 4px;letter-spacing:.08em;font-size:13px}
+#guestRows p{font-size:16px;margin:4px 0}
+#guestRows .gWorking{color:var(--mint)}
+#guestForm .gHit{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:11px;line-height:1.28;min-width:0;width:100%;padding:13px 0;background:transparent;border-radius:0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#guestForm .gHit b{font-size:16px;display:block;letter-spacing:-.018em;font-weight:650}
+#guestForm .gHit .sub{display:block;color:#c4b6d6;font-size:14px;margin-top:4px}
+#guestForm .gHit img{display:block;flex:none;max-width:30%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#100c18;border-radius:9px}
+#guestForm .gHit svg{width:21px;flex:none;color:var(--violet)}
+#guestForm .gHit:active{background:#ffffff0d}
+#guestForm .gHit:focus-visible{outline-offset:0}
+#guestForm #guestChoice{border:none;padding:0}
+#guestForm #guestChange,#guestForm #guestByTitle{min-height:48px;padding:11px}
+#guestForm #submitPick{background:var(--mint);color:#0c322f}
+#guestForm .gPrivacy{font-size:14px;line-height:1.42;color:#b7aec7}
+@media(max-width:360px){
+ #guestModes button{font-size:15px;gap:5px}
+ #guestModes button svg{width:18px}
+ #guestForm .gHit{gap:7px}
+ #guestForm .gHit b{font-size:15px}
+}
+
 /* Touch shell */
 :root{--rail:110px;--inset:clamp(17px,2.4vw,40px)}
 body.hqApp{padding-left:var(--rail);overscroll-behavior:none;background:radial-gradient(ellipse at 10% 12%,#291a3a 0,transparent 52%),#0d0b14;-webkit-tap-highlight-color:transparent}
@@ -1801,7 +1836,7 @@ function searchKey(){
  try{return localStorage.getItem(ytPref)||''}catch{return ''}
 }
 function saveSearchKey(key,remember){
- sessionKey=key;ytLast=null;
+ sessionKey=key;ytLast=null;Promise.resolve().then(updateGuests);
  try{localStorage.removeItem(ytPref);if(remember&&key)localStorage.setItem(ytPref,key)}
  catch{toast(key?'Search will work for this tab only.':'Clear this browser’s site data to remove an older key.')}
 }
@@ -2330,6 +2365,160 @@ function watchBoard(f,previous){
  click('leave',leaveTV);focusTV('launchService');send(channel,{type:'watchStatus',canOpen:window.parent===window,opened:false})
 }
 
+// The phone sends a query or request to the paired host. Credentials stay in HQ.
+function guestPicker(c,form,offline){
+ let ready=false,closed=false,singing=true,searchable=false,waiting=false;
+ let pool=[],services=[],hits=null,picked=null,seq=0,active=0,searchTimer,ackTimer;
+ const note=message=>txt('guestNote',message);
+ const clean=t=>typeof t==='string'?t.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').trim():'';
+ const short=t=>clean(t).slice(0,84).replace(/[\uD800-\uDBFF]$/,'').trim();
+ const list=(rows,max)=>Array.isArray(rows)?rows.slice(0,max)
+  .filter(v=>typeof v?.id==='string'&&ID.test(v.id)&&clean(v.title))
+  .map(v=>({id:v.id,title:clean(v.title).slice(0,180),channel:clean(v.channel).slice(0,100)})):[];
+ function cancel(){
+  clearTimeout(searchTimer);active=0;
+  if(ready)$('guestFind').disabled=false
+ }
+ function detail(v){
+  return (v.id?'<img loading="lazy" referrerpolicy="no-referrer" width="96" height="54" alt="" src="https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg">':ico('mic'))+
+   '<span class="grow"><b>'+escapeText(v.title)+'</b><span class="sub">'+escapeText(v.channel||'YouTube')+'</span></span>'
+ }
+ function showRows(message=''){
+  const q=$('guestQuery').value.trim().toLowerCase();
+  const rows=hits===null?pool.filter(t=>(t.title+' '+t.channel).toLowerCase().includes(q)):hits;
+  $('guestByTitle').hidden=!searchable||!q||!!active;
+  $('guestFind').hidden=!searchable;
+  $('guestQuery').enterKeyHint=searchable?'search':'done';
+  $('guestQuery').placeholder=searchable?'Song or artist':'Song and artist';
+  const box=$('guestRows');
+  if(active){box.innerHTML='<p class="gWorking">Searching YouTube…</p>';return}
+  box.innerHTML=(message?'<p class="warn">'+escapeText(message)+'</p>':'')+
+   (rows.length?'<small>'+(hits===null?'From HQ · YouTube':'YouTube · Choose a video')+'</small>'+
+    rows.map((t,i)=>'<button type="button" class="gHit" id="guestHit'+i+'">'+detail(t)+ico('plus')+'</button>').join(''):'');
+  rows.forEach((t,i)=>click('guestHit'+i,()=>pick(t)))
+ }
+ function render(){
+  $('guestModes').hidden=!services.length;
+  $('guestSing').setAttribute('aria-pressed',String(singing));
+  $('guestWatch').setAttribute('aria-pressed',String(!singing));
+  $('guestSongs').hidden=!singing||!!picked;
+  $('guestRows').hidden=!singing||!!picked;
+  $('guestChosen').hidden=!singing||!picked;
+  $('guestShows').hidden=singing;
+  $('guestSend').hidden=singing&&searchable&&!picked;
+  $('submitPick').textContent=singing?'Request song':'Suggest on TV';
+  $('guestNameLabel').textContent=singing?'Who’s singing?':'Your name';
+  if(singing&&picked)$('guestChoice').innerHTML=detail(picked);
+  if(singing&&!picked)showRows()
+ }
+ function pick(item){
+  if(waiting||closed)return;
+  cancel();picked=item;render();
+  note(item.id?'Send this version to HQ.':'Your host will choose the video.');
+  if(!$('nick').value.trim())$('nick').focus();
+  else $('submitPick').focus()
+ }
+ function chooseTitle(){
+  const title=clean($('guestQuery').value);
+  if(!title){$('guestQuery').focus();return}
+  pick({title,channel:'Song request'})
+ }
+ function search(){
+  if(waiting||closed||!singing||picked||!searchable||active)return;
+  const q=clean($('guestQuery').value).slice(0,80);
+  if(!q){note('Enter a song or artist.');$('guestQuery').focus();return}
+  $('guestQuery').blur();note('Your host will review your pick.');
+  const n=active=++seq;
+  $('guestFind').disabled=true;showRows();
+  searchTimer=setTimeout(()=>{
+   if(closed||active!==n)return;
+   cancel();hits=null;showRows('Search timed out. Try again or request by title.')
+  },21000);
+  if(!send(c,{type:'find',seq:n,q}))offline()
+ }
+ function results(m){
+  if(closed||!ready||!active||active!==m?.seq||!singing||picked)return;
+  cancel();
+  hits=list(m.items,16);
+  const msg=clean(m.error).slice(0,160);
+  if(!hits.length){hits=null;showRows(msg||'No matches. Try a different search or request by title.')}
+  else showRows()
+ }
+ function mode(song){
+  if(waiting||closed||singing===song)return;
+  cancel();singing=song;render();note('Your host will review your pick.')
+ }
+ function submit(){
+  if(waiting||closed)return;
+  const name=clean($('nick').value).slice(0,28);
+  if(!name){note('Enter a name first.');$('nick').focus();return}
+  const svc=singing?null:services.find(p=>p.key===$('service')?.value);
+  if(!singing&&!svc){note('Choose a service.');return}
+  if(singing&&searchable&&!picked)return;
+  const title=singing?short(picked?.title||$('guestQuery').value):short($('suggestTitle').value)||(svc.parent?svc.name:'');
+  if(!title){note('Enter a title.');$(singing?'guestQuery':'suggestTitle').focus();return}
+  const request={type:'suggest',service:singing?'karaoke':svc.key,name,title};
+  if(singing&&picked?.id)request.id=picked.id;
+  waiting=true;form.inert=true;$('submitPick').disabled=true;
+  $('submitPick').textContent='Sending…';note('Sending to HQ…');
+  ackTimer=setTimeout(()=>{if(!closed&&waiting)offline()},10000);
+  if(!send(c,request))offline()
+ }
+ function answer(m){
+  if(closed||!waiting)return;
+  clearTimeout(ackTimer);waiting=false;form.inert=false;$('submitPick').disabled=false;
+  if(m?.result==='sent'){
+   if(singing){picked=null;hits=null;$('guestQuery').value=''}
+   else $('suggestTitle').value=''
+  }
+  render();
+  const response={sent:'Sent to HQ! Your host will review your pick.',wait:'Give it a few seconds before sending again.',duplicate:'HQ already has that request.',full:'The request list is full. Try again later.'};
+  note(Object.prototype.hasOwnProperty.call(response,m?.result)?response[m.result]:'Check your name and pick, then try again.');
+  $('guestNote').scrollIntoView?.({block:'nearest'})
+ }
+ function start(){
+  form.innerHTML='<div id="guestModes">'+button('guestSing','Karaoke','','mic')+button('guestWatch','Watch TV','','tv')+'</div>'+
+   '<div id="guestSongs" class="stack"><label>Find a song'+field('guestQuery','Song or artist',80,'','search')+'</label>'+
+   button('guestFind','Search YouTube','youtube','play')+
+   button('guestByTitle','Request by title','ghost','mic','hidden')+'</div>'+
+   '<div id="guestChosen" class="stack" hidden><div id="guestChoice" class="gHit"></div>'+button('guestChange','Change song','ghost')+'</div>'+
+   '<div id="guestShows" class="stack" hidden><label>Service or sport<span id="guestServices"></span></label><label>What’s on?'+field('suggestTitle','Game, movie or show',84)+'</label></div>'+
+   '<div id="guestSend" class="stack" hidden><label><span id="guestNameLabel"></span>'+field('nick','First name or nickname',28)+'</label>'+button('submitPick','Request song','accent')+'</div>'+
+   '<div id="guestRows" aria-live="polite"></div>'+
+   '<p class="sub gPrivacy">HQ handles YouTube searches and receives your name and request. Your network address may be visible to the host.</p>';
+  ready=true;form.hidden=false;
+  click('guestSing',()=>mode(true));click('guestWatch',()=>mode(false));
+  click('guestFind',search);click('guestByTitle',chooseTitle);click('submitPick',submit);
+  click('guestChange',()=>{picked=null;render();note('Choose a song.');$('guestQuery').focus()});
+  $('guestQuery').oninput=()=>{cancel();hits=null;showRows()};
+  $('guestQuery').onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(searchable)search();else $('nick').focus()}
+  };
+  $('suggestTitle').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('nick').focus()};
+  $('nick').enterKeyHint='send';
+  $('nick').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}};
+  note('Connected to HQ · No sign-in needed')
+ }
+ function menu(m){
+  if(closed||!m||!Array.isArray(m.keys))return;
+  if(!ready)start();
+  const prev=$('service')?.value;
+  services=choices(m.keys);pool=list(m.songs,40);
+  searchable=m.search===true;
+  if(!searchable){cancel();hits=null}
+  if(!services.length)singing=true;
+  else{
+   $('guestServices').innerHTML=providerSelect(services,services.some(p=>p.key===prev)?prev:services[0].key);
+   const svc=$('service');
+   svc.onchange=()=>{$('suggestTitle').placeholder=serviceBy(svc.value)?.parent?'Optional · game or fight':'Game, movie or show'};
+   svc.onchange()
+  }
+  render()
+ }
+ function close(){closed=true;clearTimeout(searchTimer);clearTimeout(ackTimer)}
+ return {menu,answer,results,close}
+}
+
 // One invitation per session, on a separate peer with a single inbound action.
 let invites=null,guestStarting=false;
 const suggestions=[];
@@ -2339,6 +2528,72 @@ function qrSVG(link){
  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(c.isDark(y,x))d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';
  return '<svg class="qr" role="img" aria-label="Scan to join" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path fill="black" d="'+d+'"/></svg>'
 }
+// All YouTube API traffic originates at the owner's Surface. Guest channels
+// carry only the enabled services, public song metadata, and their own request.
+function menuForGuests(s){
+ const pool=s.shared||catalog.slice(0,32);
+ const songs=pool.slice(0,40).filter(v=>ID.test(v.id)).map(x=>({id:x.id,title:x.title.slice(0,140),channel:(x.channel||x.artist||'').slice(0,74)}));
+ return {type:'menu',keys:desk.services,search:!!searchKey(),songs}
+}
+function sendGuestMenu(s,c){
+ const m=menuForGuests(s);c.picks=new Map(m.songs.map(x=>[x.id,x]));send(c,m)
+}
+function shareSongList(){
+ if(!invites)return;
+ const session=invites;
+ const opts=[{name:'FIERCE karaoke picks',items:null},...imports];
+ modal('Guest song choices','<p>Guests can request videos from the first 40 tracks of one list. Only titles, channels and video IDs are shared. Singer names, sign-in and your other lists stay private.</p>'+
+ opts.map((o,n)=>button('shareList'+n,o.name,'','music','aria-pressed="'+(session.shared===o.items||!n&&!session.shared)+'"')).join(''),requestPanel);
+ opts.forEach((o,n)=>click('shareList'+n,()=>{
+   if(session!==invites)return closeModal();
+   session.shared=o.items;updateGuests();requestPanel()
+ }))
+}
+async function findForGuest(s,c,m){
+ if(s!==invites||!s.connections.has(c)||!Number.isSafeInteger(m.seq)||m.seq<=0)return;
+ const reply=(items,error='')=>{
+  if(s!==invites||!s.connections.has(c))return;
+  for(const x of items){c.picks.set(x.id,x);if(c.picks.size>110)c.picks.delete(c.picks.keys().next().value)}
+  send(c,{type:'found',seq:m.seq,items,error})
+ };
+ if(!okListText(m.q,80))return reply([],'Try a shorter search.');
+ const q=m.q.trim().replace(/\s+/g,' '),term=q+(/\bkaraoke\b/i.test(q)?'':' karaoke');
+ const key=term.toLowerCase(),now=Date.now();
+ if(!searchKey())return reply([],'Search is off. You can still request a title.');
+ if(c.finding||c.lastFind&&now-c.lastFind<2500)return reply([],'Give it a few seconds, then try again.');
+ c.lastFind=now;
+ const cached=s.cache.get(key);
+ if(cached&&now-cached.at<900000)return reply(cached.items);
+ if(s.working>=3||s.count>=75)return reply([],s.working>=3?'Other guests are searching. Try again shortly.':'Send the song title for your host to review.');
+ const abort=new AbortController();
+ c.finding=abort;s.working++;s.count++;
+ try{
+   const hit=await youtubeSearch(term,'',abort.signal);
+   if(abort.signal.aborted||s!==invites||!s.connections.has(c))return;
+   const items=hit.items.slice(0,10).map(t=>({id:t.id,title:t.title,channel:t.channel}));
+   s.cache.set(key,{items,at:now});reply(items)
+ }catch{reply([],'Search is unavailable. Send a song title instead.')}
+ finally{c.finding=null;s.working--}
+}
+function guestQueue(r){
+ if(!suggestions.includes(r)||!ID.test(r.id||''))return;
+ const l=lane();
+ if(l.q.length>=600)return toast('Queue full.');
+ const song={id:r.id,singer:r.name,title:lineupTitle(r),artist:''};
+ l.q.push(song);
+ desk.recent=[song.singer,...desk.recent.filter(n=>n!==song.singer)].slice(0,8);
+ removeSuggestion(r);commit();toast('Queued '+song.singer+' · '+song.title)
+}
+function reviewSong(r){
+ const select=()=>r.id?guestQueue(r):find();
+ function find(){
+   choose(-1,searchKey()?'YouTube':'All',r.title,true,-1,r);
+   if(searchKey()&&!videoId(r.title))$('findYT').click()
+ }
+ if(desk.mode!=='split')return select();
+ modal('Choose a queue','<p>'+escapeText(r.name+' · '+r.title)+'</p>'+tvNames.map((n,i)=>button('singOn'+i,n+' TV','','mic')).join(''),requestPanel);
+ tvNames.forEach((_,i)=>click('singOn'+i,()=>{desk.active=i;draw();select()}))
+}
 function removeSuggestion(req){
  const i=suggestions.indexOf(req);if(i>=0)suggestions.splice(i,1);
  refreshInbox()
@@ -2346,33 +2601,29 @@ function removeSuggestion(req){
 function refreshInbox(){
  if($('requests'))$('requests').innerHTML=ico('crowd')+(suggestions.length?'Guests · '+suggestions.length:'Guests');
  const inbox=$('inbox');if(!inbox)return;
- inbox.innerHTML=suggestions.map((r,j)=>'<div class="line wrap"><div class="grow"><strong>'+escapeText(r.title)+'</strong><span class="sub">'+escapeText(r.name+' · '+(r.service==='karaoke'?'Karaoke':serviceBy(r.service).name))+'</span></div>'+button('review'+j,r.service==='karaoke'?'Pick video':'Review','accent')+button('dismiss'+j,'Dismiss','ghost')+'</div>').join('')||'<p class="blank">No suggestions yet. Invite guests to send their picks.</p>';
+ inbox.innerHTML=suggestions.map((r,j)=>'<div class="line wrap"><div class="grow"><strong>'+escapeText(r.title)+'</strong><span class="sub">'+escapeText(r.name+' · '+(r.service==='karaoke'?r.channel||'Karaoke':serviceBy(r.service).name))+'</span></div>'+(r.id?button('gPreview'+j,'Preview','ghost','play'):'')+button('review'+j,r.service==='karaoke'?r.id?'Add to queue':'Pick video':'Review','accent')+button('dismiss'+j,'Dismiss','ghost')+'</div>').join('')||'<p class="blank">No suggestions yet. Invite guests to send their picks.</p>';
  suggestions.forEach((r,j)=>{
   click('dismiss'+j,()=>removeSuggestion(r));
+  click('gPreview'+j,()=>youtubePreview(r,()=>reviewSong(r),requestPanel));
   click('review'+j,()=>{
-   if(r.service==='karaoke'){
-    const pick=()=>{choose(-1,'YouTube',r.title,true,-1,r);if(searchKey()&&!videoId(r.title))$('findYT').click()};
-    if(desk.mode!=='split')return pick();
-    modal('Choose a queue','<p>'+escapeText(r.name+' · '+r.title)+'</p>'+tvNames.map((name,i)=>button('singOn'+i,name+' TV','','mic')).join(''),requestPanel);
-    tvNames.forEach((_,i)=>click('singOn'+i,()=>{desk.active=i;draw();pick()}));return
-   }
+   if(r.service==='karaoke')return reviewSong(r);
    if(desk.mode!=='watch')watchPanel(requestPanel,()=>customShow(r));else customShow(r)})
  })
 }
 function requestPanel(){
- modal('Guest suggestions','<p>Share a party QR code. Guests can request karaoke or suggest a show. You choose the video and decide what plays.</p>'+
+ modal('Guest suggestions','<p>Share a party QR code. No guest sign-in. '+(searchKey()?'Guests search YouTube through HQ, choose a video and submit their name.':'Guests can pick a karaoke favorite or request any title. Turn on YouTube search in HQ for live results.')+' You decide what plays.</p>'+
  '<div class="flex wrap">'+button('guestLink',invites?.peer.open?'Show party QR':guestStarting?'Connecting…':'Invite guests','accent grow','plus',guestStarting?'disabled':'')+button('editServices','My services','ghost')+'</div>'+
- '<div id="inbox"></div>'+(invites?button('endInvites','Close guest link','ghost danger'):''));
- click('guestLink',openInvite);click('editServices',()=>servicePanel(requestPanel));click('endInvites',()=>{stopGuests();requestPanel()});refreshInbox()
+ '<div id="inbox"></div>'+(invites&&imports.length?button('guestPool','Guest song choices','ghost','music'):'')+(invites?button('endInvites','Close guest link','ghost danger'):''));
+ click('guestPool',shareSongList);click('guestLink',openInvite);click('editServices',()=>servicePanel(requestPanel));click('endInvites',()=>{stopGuests();requestPanel()});refreshInbox()
 }
 function updateGuests(){
- if(invites)for(const c of invites.connections)send(c,{type:'menu',keys:desk.services})
+ if(invites)for(const c of invites.connections)sendGuestMenu(invites,c)
 }
 function stopGuests(){
  const s=invites;invites=null;guestStarting=false;
  if(!s)return;
  clearTimeout(s.timer);
- for(const c of s.connections){send(c,{type:'closed'});try{c.close()}catch{}}
+ for(const c of s.connections){c.finding?.abort();send(c,{type:'closed'});try{c.close()}catch{}}
  try{s.peer.destroy()}catch{}
 }
 function acceptSuggestion(m,now,client){
@@ -2381,24 +2632,31 @@ function acceptSuggestion(m,now,client){
  if(client.last&&now-client.last<8000)return 'wait';
  if(suggestions.length>=35)return 'full';
  const r={name:m.name.trim(),service:m.service,title:m.title.trim()};
- if(suggestions.some(t=>t.service===r.service&&t.name===r.name&&t.title.toLowerCase()===r.title.toLowerCase()))return 'duplicate';
+ if(m.id!==undefined){
+   if(r.service!=='karaoke'||typeof m.id!=='string'||!ID.test(m.id))return 'invalid';
+   const track=client.picks?.get(m.id);if(!track)return 'invalid';
+   r.id=track.id;r.title=track.title.slice(0,165);r.channel=track.channel
+ }
+ if(suggestions.some(t=>t.service===r.service&&t.name===r.name&&t.id===r.id&&t.title.toLowerCase()===r.title.toLowerCase()))return 'duplicate';
  client.last=now;suggestions.push(r);refreshInbox();toast('New suggestion from '+r.name);return 'sent'
 }
 function guestConnection(s,c){
  if(invites!==s||s.connections.size>=40){c.on('open',()=>c.close());return}
  s.connections.add(c);
- const remove=()=>s.connections.delete(c);
+ const remove=()=>{c.finding?.abort();s.connections.delete(c)};
  c.on('close',remove);c.on('error',remove);
- c.on('open',()=>{if(invites!==s)return c.close();send(c,{type:'menu',keys:desk.services})});
+ c.on('open',()=>{if(invites!==s)return c.close();sendGuestMenu(s,c)});
  c.on('data',m=>{
-  if(invites!==s||!s.connections.has(c)||m?.type!=='suggest')return;
+  if(invites!==s||!s.connections.has(c))return;
+  if(m?.type==='find')return findForGuest(s,c,m);
+  if(m?.type!=='suggest')return;
   send(c,{type:'answer',result:acceptSuggestion(m,Date.now(),c)})
  })
 }
 function invitePanel(){
  if(!invites?.peer.open)return requestPanel();
  const url=TVLINK+'#guest-'+invites.key;
- modal('Scan to suggest','<div class="invite">'+qrSVG(url)+'<div class="stack"><h3>Requests are open</h3><p>Point a phone camera at this code. Guests see your service choices only. Keep HQ open. This link closes after six hours or when you end the session.</p>'+
+ modal('Scan to suggest','<div class="invite">'+qrSVG(url)+'<div class="stack"><h3>Requests are open</h3><p>Point a phone camera at this code. Choose a song or show on your phone. No sign-in needed. Keep HQ open. This link closes after six hours or when you end the session.</p>'+
  button('copyLink','Copy guest link','accent')+button('endInvites','Close guest link','ghost danger')+'</div></div>',requestPanel);
  click('copyLink',async()=>{try{await navigator.clipboard.writeText(url);toast('Guest link copied')}catch{toast('Scan the code with a phone instead.')}});
  click('endInvites',()=>{stopGuests();requestPanel()})
@@ -2414,7 +2672,7 @@ async function openInvite(){
   if(!b.isConnected||!guestStarting){guestStarting=false;return}
   const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   const peer=new Peer('fierce-watch-'+key);
-  const s=invites={peer,key,connections:new Set(),timer:null};
+  const s=invites={peer,key,connections:new Set(),timer:null,cache:new Map(),working:0,count:0,shared:null};
   s.timer=setTimeout(()=>{if(s===invites)fail()},18000);
   peer.on('open',()=>{
    if(s!==invites||!guestStarting)return;
@@ -2432,10 +2690,13 @@ async function guestInit(key){
  root.innerHTML='<header>'+brand('TV')+'<small>Guest</small></header><section class="card stack"><h1>Make a request</h1><p id="guestNote" role="status">Connecting to the host…</p><div id="guestForm" class="stack" hidden></div>'+button('guestRetry','Reconnect','ghost',null,'hidden')+'</section>';
  const retry=$('guestRetry'),form=$('guestForm');
  click('guestRetry',()=>location.reload());
- let peer,live=false,done=false,timeout,ack;
+ let peer,live=false,done=false,timeout;
+ const picker=guestPicker(cProxy(),form,offline);
+ let liveChannel;
+ function cProxy(){return {get open(){return !!liveChannel?.open},send:m=>liveChannel.send(m)}}
  function offline(){
   if(done)return;
-  done=true;clearTimeout(timeout);clearTimeout(ack);form.hidden=true;retry.hidden=false;
+  done=true;clearTimeout(timeout);picker.close();form.hidden=true;retry.hidden=false;
   txt('guestNote','Can’t reach HQ. Check your connection or ask the host for a new QR code.');
   try{peer?.destroy()}catch{}
  }
@@ -2445,33 +2706,15 @@ async function guestInit(key){
   peer=new Peer();peer.on('error',offline);
   peer.on('open',()=>{
    if(live||done)return;
-   const c=peer.connect('fierce-watch-'+key,{reliable:true,serialization:'json'});
+   const c=liveChannel=peer.connect('fierce-watch-'+key,{reliable:true,serialization:'json'});
    if(!c)return offline();
    c.on('close',offline);c.on('error',offline);
    c.on('data',m=>{
     if(done)return;
     if(m?.type==='closed')return offline();
-    if(m?.type==='menu'&&Array.isArray(m.keys)){
-     const list=[{key:'karaoke',name:'Karaoke request'},...choices(m.keys)];
-     clearTimeout(timeout);clearTimeout(ack);live=true;
-     const name=$('nick')?.value||'',title=$('suggestTitle')?.value||'',chosen=$('service')?.value;
-     form.innerHTML='<label>Your first name or nickname'+field('nick','Your name',28,name)+'</label><label>Request type'+providerSelect(list,chosen||list[0].key)+'</label><label>Song, show or game'+field('suggestTitle','Game, movie or show',84,title)+'</label>'+button('submitPick','Send suggestion','accent','plus')+'<p class="sub">Only the host receives your name and pick. This direct connection uses PeerJS and may reveal your network address to the host.</p>';
-     form.hidden=false;txt('guestNote','Your host will review your request.');
-     const nameInput=$('nick'),titleInput=$('suggestTitle'),svc=$('service'),submit=$('submitPick');
-     const hint=()=>{const song=svc.value==='karaoke';submit.textContent=song?'Request song':'Send suggestion';titleInput.placeholder=song?'Song and artist or YouTube link':serviceBy(svc.value)?.parent?'Optional · game or fight':'Game, movie or show'};
-     svc.onchange=hint;hint();
-     click('submitPick',()=>{
-      const p=list.find(p=>p.key===svc.value);if(!p)return;const name=nameInput.value.trim(),title=titleInput.value.trim()||(p?.parent?p.name:'');
-      if(!name||!title)return txt('guestNote','Enter your name and a title.');
-      if(!send(c,{type:'suggest',name,service:p.key,title}))return offline();
-      submit.disabled=true;txt('guestNote','Sending your pick…');ack=setTimeout(offline,10000)
-     })
-    }
-    if(m?.type==='answer'&&live){
-     clearTimeout(ack);$('submitPick').disabled=false;
-     if(m.result==='sent')$('suggestTitle').value='';
-     txt('guestNote',({sent:'Sent! Your host will decide what to play.',wait:'Give it a few seconds before sending another pick.',duplicate:'Your host already has that pick.',full:'The list is full. Please try again later.'})[m.result]||'Check your name, service and title.')
-    }
+    if(m?.type==='menu'&&Array.isArray(m.keys)){clearTimeout(timeout);live=true;picker.menu(m)}
+    if(m?.type==='found'&&live)picker.results(m);
+    if(m?.type==='answer'&&live)picker.answer(m)
    })
   })
  }catch{offline()}
@@ -2579,7 +2822,7 @@ function playCheck(back){
 const googleClientHQ='442246602088-4gn15s8gol5001ght95mt3975jvpco9m.apps.googleusercontent.com';
 const readScopeHQ='https://www.googleapis.com/auth/youtube.readonly';
 const imports=[];
-function forgetImports(){imports.length=0}
+function forgetImports(){imports.length=0;if(invites?.shared){invites.shared=null;updateGuests()}}
 function okListText(t,n){return typeof t==='string'&&!!t.trim()&&t.length<=n&&!/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(t)}
 function checkedImport(m){
  if(m?.type!=='playlist'||!okListText(m.name,150)||!Array.isArray(m.items)||!m.items.length||m.items.length>200)return;
