@@ -125,6 +125,21 @@ body.hqApp{padding-left:var(--rail);overscroll-behavior:none;background:radial-g
 @media(max-width:900px),(max-height:560px){body.hqApp{padding:0 0 calc(82px + env(safe-area-inset-bottom))}.rail{inset:auto 0 0 0;flex-direction:row;width:100%;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:3px;border-top:1px solid #40364f}.rail button{min-height:60px;flex:1;flex-basis:0;font-size:clamp(11px,2.25vw,14px);min-width:0;padding:7px 2px;border-radius:13px;line-height:1.05}.rail button svg{width:24px;height:24px}.hqApp #toast{bottom:90px}.hqApp #cover{z-index:12}.hqApp #localDock{grid-auto-flow:row}}
 @media(max-width:660px){.hqApp header .hostActions{width:100%;flex:1 1 auto}.hqApp .desk header .hostActions button{flex:1 1 auto;padding:10px 8px;min-height:50px}.hqApp .branding{font-size:28px}.hqApp .bar button{padding:8px 6px}.hqApp .desk .bar{display:grid;grid-template-columns:1fr 1fr}.hqApp .bar #swap{grid-column:1/-1}.hqApp .bar button{min-height:48px}.hqApp .desk .deck .white{min-width:115px}.rail button{letter-spacing:-.02em}.playlistItem .track .badge{display:none}}
 @media(max-width:440px){.hqApp .desk header .hostActions button{font-size:13px}.hqApp .hostActions button svg{width:19px}.hqApp .hostActions{gap:6px}.rail{gap:1px;padding-inline:2px}.rail button{font-size:10.5px}.hqApp #localDock{padding-inline:5px}}
+
+/* Keep the touch targets broad even when the player is docked. */
+.deck #scrub{display:block;appearance:none;-webkit-appearance:none;cursor:pointer;padding:0;height:42px;border:0;box-shadow:none;width:100%;margin:6px 0 -5px;background:linear-gradient(90deg,#fff var(--done,0%),#ffffff42 var(--done,0%)) center/100% 6px no-repeat;touch-action:pan-y}
+#scrub::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 8px #37064166}
+#scrub::-moz-range-thumb{width:19px;height:19px;border:0;border-radius:50%;background:white}
+#scrub:disabled{opacity:.55}
+.deck .mixLine{display:flex;margin:10px 0 0;gap:7px;flex-wrap:wrap;align-items:center}
+.desk .deck .mixLine button{min-height:47px;padding:8px 10px;border-radius:14px;font-size:15px;white-space:nowrap;flex:1}
+.deck .mixLine #quiet[aria-pressed=true]{color:#2d1233;background:#ffcde5}
+.deck .levels{font-size:14px;display:flex;background:#28133b88;align-items:center;justify-content:space-between;border-radius:15px;flex:1.5;min-width:133px;font-weight:bold;font-variant-numeric:tabular-nums}
+.desk .deck .levels button{padding:6px;font-size:23px;min-width:43px;background:transparent}
+.levels span{text-align:center;min-width:45px}
+.deck #retrySong{margin-top:12px}.desk .deck #startHint{font-size:.92em;margin-top:8px}
+@media(max-height:800px){#modal:has(#pairKeys){gap:7px;padding:14px 20px}#pairKeys button{min-height:46px;padding:5px 10px}#pairInfo,#pairGuide{margin:0;font-size:16px}#modal #connect,#modal #localScreen{min-height:46px;padding:8px}}
+@media(max-height:590px) and (min-width:650px){#modal:has(#pairKeys){display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}#modal:has(#pairKeys) .top{grid-column:span 2}#pairKeys{grid-column:2;grid-row:2/7}}
 </style></head>
 <body>
 <div id="localDock" hidden></div>
@@ -1602,6 +1617,8 @@ const clients=[null,null],reports=[{},{}];
 const lane=()=>desk.lanes[desk.active];
 function hostInit(){
  root.className='desk';initApp();
+ [0,1].forEach(i=>reconnectScreen(i,nonceDelay()));
+ function nonceDelay(){return location.hash.startsWith('#hq-')?4800:1000}
  try{desk=restoreDesk(JSON.parse(localStorage.getItem(deskKey)))}catch{}
  const nonce=location.hash.match(/^#hq-([a-f0-9]{32})$/)?.[1];
  if(nonce&&window.opener){
@@ -1623,7 +1640,7 @@ function hostInit(){
  setInterval(()=>{
    clients.forEach((c,i)=>{
      if(!c)return;
-     if(Date.now()-c.seen>22000){drop(i);draw();return}
+     if(Date.now()-c.seen>22000){lostTV(i);return}
      send(c,{type:'ping'})
    });
    updateMeters()
@@ -1642,12 +1659,13 @@ function hostExit(){
  if(bridge){bridge.postMessage({type:'exit'});setTimeout(()=>window.close(),400)}
  else location.href=location.pathname
 }
-function drop(i){
- const c=clients[i];clients[i]=null;reports[i]={};
- if(c){send(c,{type:'bye'});c.close()}
+function drop(i,lost=false){
+ clearTimeout(retryLinks[i]);retryLinks[i]=null;if(!lost)remember(hostSlot(i),null);
+ const c=clients[i];clients[i]=null;reports[i]={};if(!lost)roomMix[i]={};
+ if(c){if(!lost)send(c,{type:'bye'});c.close();c.hqPeer?.destroy()}
  const r=role(desk,i);if(r.leader&&desk.lanes[r.lane].play){const l=desk.lanes[r.lane];touch(l,false,l.sec);broadcast()}
 }
-function broadcast(){clients.forEach((c,i)=>send(c,frame(desk,i)))}
+function broadcast(){clients.forEach((c,i)=>send(c,audioFrame(i)))}
 function commit(){closeModal();draw();sync();broadcast()}
 function checkLead(){
  const t=desk.mode==='split'?desk.active:desk.lead;
@@ -1669,7 +1687,8 @@ function device(i){
 function updateMeters(){
  const l=lane(),t=currentTV(),rep=reports[t];
  const ok=rep.rev===l.rev&&rep.lane===desk.active&&rep.id===l.q[0]?.id;
- txt('time',timeText(l.sec)+' / '+(ok&&rep.duration?timeText(rep.duration):'–:––'));
+ meterDeck(t,l,ok,rep);
+ if(!$('scrub')?.dragging)txt('time',timeText(l.sec)+' / '+(ok&&rep.duration?timeText(rep.duration):'–:––'));
  if($('elapsed'))$('elapsed').style.width=(ok&&rep.duration?Math.min(100,l.sec/rep.duration*100):0)+'%';
  for(let i=0;i<2;i++){
    const r=role(desk,i),msg=reports[i];
@@ -1687,17 +1706,17 @@ function draw(){
  (mode==='split'?tvNames.map((n,i)=>button('lane'+i,n,'role',null,'aria-pressed="'+(desk.active===i)+'"')).join(''):button('swap',tvNames[desk.lead]+(mode==='watch'?' karaoke':' audio'),'role','swap'))+'</div>'+
  '<div class="deskGrid"><div class="stack"><section class="deck">'+art()+'<div class="spread"><small id="nowState">Karaoke</small>'+
  button('heart',saved?'Saved':'Save','save'+(saved?' on':''),'heart',now?'':'disabled')+'</div><h1>'+escapeText(now?.singer||'Mic check.')+'</h1>'+
- '<p>'+escapeText(now?now.title+(now.artist?' · '+now.artist:''):'Pick a song and add your first singer.')+'</p><div class="barline"><i id="elapsed"></i></div>'+
+ '<p>'+escapeText(now?now.title+(now.artist?' · '+now.artist:''):'Pick a song and add your first singer.')+'</p><input type="range" id="scrub" min="0" max="1" step="1" value="0" disabled aria-label="Seek in song">'+
  '<div class="spread time"><span id="time">0:00</span><span>'+tvNames[currentTV()]+' TV</span></div><div class="flex">'+
  button('prev','','','back','aria-label="Previous song" '+(l.history.length&&l.q.length<600?'':'disabled'))+
  button('play',!now?'Add singer':l.blocked?'Replace video':!now.id?'Pick video':l.play?'Pause':'Play','white grow',!now?'plus':l.play?'pause':'play')+
- button('next','Next','','next',now?'':'disabled')+button('nowEdit','','','more','aria-label="Song options" '+(now?'':'disabled'))+'</div></section>'+
+ button('next','Next','','next',now?'':'disabled')+button('nowEdit','','','more','aria-label="Song options" '+(now?'':'disabled'))+'</div>'+transport()+'</section>'+
  '<div class="dev">'+device(0)+device(1)+'</div><div class="spread wrap"><button id="auto" aria-pressed="'+l.auto+'">Auto-next '+(l.auto?'on':'off')+'</button>'+button('help','TV setup','ghost','tv')+'</div></div>'+
  '<div class="stack">'+(mode==='watch'?watchSummary():'')+'<section class="card"><div class="spread"><h2>'+(mode==='split'?tvNames[desk.active]+' queue':'Up next')+'</h2><span class="count">'+Math.max(0,l.q.length-1)+'</span></div>'+
  (l.q.length<2?'<div class="blank">'+ico('mic')+'<h3>The next spot is open</h3><p>Add a singer to keep the music going.</p></div>':l.q.slice(1).map((t,j)=>'<div class="line"><span class="num">'+two(j+1)+'</span><div class="grow"><strong>'+escapeText(t.singer)+'</strong><span class="sub">'+escapeText(t.title)+'</span></div>'+(!t.id?button('pick'+j,'Pick video','ghost'):'')+button('edit'+j,'','','more','aria-label="Manage song '+(j+1)+'"')+'</div>').join(''))+
  '<div class="flex wrap">'+button('more','Add singer','grow ghost','plus')+''+button('listen','Preview songs','ghost grow','music')+'</div>'+ (l.q.length?button('clearList','Clear queue','full ghost'):'')+'</section></div></div><div class="foot"><span class="sub" id="storageLabel">'+(bridge?'HQ connected · Main queue on USB':'Queue saved in this browser')+'</span>'+button('exitHost',bridge?'Return to HQ':'End session','ghost')+'</div>';
- bindRail();click('listen',()=>choose(-1,'Preview'));
- click('ytAccount',()=>ytAccount());click('requests',requestPanel);click('changeSide',()=>watchPanel());click('watchMenu',watchMenu);click('watchPair',()=>pairPanel(1-desk.lead));
+ bindRail();bindTransport();click('listen',()=>choose(-1,'Preview'));
+ click('ytAccount',()=>ytAccount());click('requests',requestPanel);click('changeSide',()=>watchPanel());click('watchMenu',watchMenu);click('openProvider',openProvider);click('watchPair',()=>pairPanel(1-desk.lead));
  click('clearList',()=>ask('Clear this queue?','This stops the current song. Saved picks and the other queue stay available.','Clear this queue',()=>{l.q=[];l.history=[];touch(l,false);commit()}));
  click('play',playPause);click('prev',()=>{l.q.unshift(l.history.shift());touch(l);commit()});
  click('next',()=>{advance(l);commit()});click('auto',()=>{l.auto=!l.auto;commit()});
@@ -1744,7 +1763,7 @@ function incoming(i,c,m){
  if(!m||clients[i]!==c||typeof m!=='object')return;
  c.seen=Date.now();if(m.type==='pong')return;
  const r=role(desk,i),l=desk.lanes[r.lane];
- if(r.watch&&m.type==='watchStatus'){reports[i]={ready:true,opened:m.opened===true};displayWatchStatus();return}
+ if(r.watch&&m.type==='watchStatus'){reports[i]={ready:true,opened:m.opened===true,canOpen:m.canOpen===true&&!c.panel};displayWatchStatus();return}
  if(r.view||m.lane!==r.lane||m.rev!==l.rev||m.id!==l.q[0]?.id||!['tick','ended','error'].includes(m.type))return;
  reports[i]={...m,notice:String(m.notice||'').slice(0,40)};
  if(m.type==='error')toast(tvNames[i]+': '+String(m.notice||'Try a different video.').slice(0,65));
@@ -1757,44 +1776,7 @@ function pairPanel(i){
   modal(tvNames[i]+' TV','<p>Paired · '+escapeText($('device'+i)?.textContent)+'</p>'+button('again','Refresh screen')+button('detach','Disconnect TV','danger'));
   click('again',()=>{const l=desk.lanes[role(desk,i).lane];l.rev++;commit();clients[i]?.panel?.scrollIntoView({block:'nearest'})});click('detach',()=>{drop(i);commit()});return
  }
- let code='';
- modal('Pair '+tvNames[i]+' TV','<p>Open <b>'+escapeText(TVLINK)+'</b> on the TV and select <b>Pair this TV</b>. Enter its eight digits here.</p><div class="pin" id="pin">···· ····</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'].map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">Only approve a code shown on your TV.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play'));
- click('localScreen',()=>openLocalScreen(i));
- const cancel=()=>{if(pendingPair){const x=pendingPair;pendingPair=null;x.close()}closeModal()};
- click('exitModal',cancel);backFn=cancel;
- [1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'].forEach((v,j)=>click('num'+j,()=>{
-   code=v==='Clear'?'':v==='⌫'?code.slice(0,-1):(code+v).slice(0,8);
-   const z=code.padEnd(8,'·');txt('pin',z.slice(0,4)+' '+z.slice(4));$('connect').disabled=code.length!==8||!!pendingPair
- }));
- click('connect',async()=>{
-   const b=$('connect');b.disabled=true;$('localScreen').disabled=true;txt('pairInfo','Contacting the TV…');
-   try{
-    await peerLibrary();if(!b.isConnected)return;
-    if(!hostPeer||hostPeer.destroyed){
-     hostPeer=new Peer();
-     hostPeer.on('error',e=>{if(e.type==='peer-unavailable')txt('pairInfo','TV unavailable. Check its code or generate a new one.');else toast('Pairing connection interrupted. Check your network.')});
-     hostPeer.on('disconnected',()=>{if(hostPeer&&!hostPeer.destroyed)try{hostPeer.reconnect()}catch{}});
-    }
-    if(!hostPeer.open)await new Promise((res,rej)=>{hostPeer.once('open',res);setTimeout(()=>rej(Error('Cannot reach the pairing service. Try again.')),12000)});
-    if(!b.isConnected)return;
-    const c=hostPeer.connect(peerName(code),{reliable:true,serialization:'json'});
-    if(!c)throw Error('This browser cannot connect. Try a different browser.');
-    pendingPair=c;let stage=0;
-    const fail=()=>{if(clients[i]===c){drop(i);draw();if(!role(desk,i).watch)toast(tvNames[i]+' disconnected. Pair it again.')}
-      else if(pendingPair===c){pendingPair=null;if(b.isConnected){b.disabled=false;$('localScreen').disabled=false;txt('pairInfo','Connection closed. Check the TV code and try again.')}}};
-    c.on('close',fail);c.on('error',fail);
-    setTimeout(()=>{if(pendingPair===c){fail();c.close()}},60000);
-    c.on('open',()=>{if(pendingPair!==c)return c.close();send(c,{type:'request',screen:i});txt('pairInfo','Press Allow on the '+tvNames[i]+' TV.')});
-    c.on('data',m=>{
-      if(clients[i]===c)return incoming(i,c,m);
-      if(pendingPair!==c||!b.isConnected)return;
-      if(m?.type==='allow'&&stage===0&&/^\d{4}$/.test(m.pin)){
-       stage=1;txt('pairInfo','Match '+m.pin+' on the TV before sharing the singer list.');b.textContent='Approve '+m.pin;b.disabled=false;
-       b.onclick=()=>{if(stage!==1||!c.open||pendingPair!==c)return;pendingPair=null;c.seen=Date.now();clients[i]=c;reports[i]={};closeModal();draw();broadcast()}
-      }
-    });
-   }catch(e){if(b.isConnected){txt('pairInfo',e.message||'Connection failed. Try again.');b.disabled=false;$('localScreen').disabled=false}}
- })
+ connectScreen(i)
 }
 
 function openLocalScreen(i){
@@ -1805,7 +1787,7 @@ function openLocalScreen(i){
  const dock=$('localDock'),panel=document.createElement('iframe');
  panel.className='hqLocal';panel.src=url.href;panel.title=tvNames[i]+' player in HQ';panel.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';panel.allowFullscreen=true;
  const c={open:true,seen:Date.now(),panel,send:m=>link.postMessage(m),close(){this.open=false;link.close();panel.remove();dock.hidden=!dock.childElementCount;document.body.classList.toggle('withPlayer',!dock.hidden)}};
- link.onmessage=e=>{if(clients[i]!==c)return;if(e.data?.type==='ready'){c.seen=Date.now();send(c,frame(desk,i))}else if(e.data?.type==='bye'){drop(i);draw()}else incoming(i,c,e.data)};
+ link.onmessage=e=>{if(clients[i]!==c)return;if(e.data?.type==='ready'){c.seen=Date.now();send(c,audioFrame(i))}else if(e.data?.type==='bye'){drop(i);draw()}else incoming(i,c,e.data)};
  clients[i]=c;closeModal();dock.hidden=false;document.body.classList.add('withPlayer');dock.append(panel);draw();panel.scrollIntoView({block:'nearest'})
 }
 
@@ -1826,7 +1808,7 @@ function ytAccount(tv=false,back){
  if(tv)return playCheck(back);
  const n=imports.length;
  modal('YouTube in HQ','<div class="ytHead"><small>My YouTube</small><h3>'+(n?n+' playlist'+(n===1?'':'s')+' in this session':'Bring in your playlists')+'</h3>'+
- '<p>Scan with your phone and approve read-only access there. Choose a playlist to bring into HQ. Your Google login stays on your phone.</p>'+
+ '<p>Scan with your phone. Use a public or unlisted playlist link without signing in, or approve read-only Google access for private playlists.</p>'+
  (n?button('myLists','Browse playlists','accent','library'):'')+button('phoneLink',n?'Add another playlist':'Connect with phone',n?'ghost':'accent','phone')+
  (n?button('forgetMusic','Clear imported playlists','ghost danger'):'')+'</div>'+
  '<div class="spread"><h3>Search YouTube</h3><span class="mint">'+(searchKey()?'Ready':'Setup needed')+'</span></div>'+
@@ -2057,18 +2039,18 @@ function keyboard(target,open=true){
 function field(id,hint,max,value='',type='text'){
  return '<input type="'+type+'" id="'+id+'" maxlength="'+max+'" aria-label="'+escapeText(hint)+'" placeholder="'+escapeText(hint)+'" value="'+escapeText(value)+'" autocomplete="off" autocapitalize="words">'
 }
-function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true,album=-1){
+function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true,album=-1,request=null){
  const l=lane(),old=l.q[index],tabs=['YouTube','Playlists','All','Saved','Country','Pop','Rock','Duets','Link'];
  const term=prior||(old&&(!old.id||l.blocked===old.id)?old.title:'');
- modal(old?'Choose replacement':tab==='Preview'?'Preview songs':'Add a singer',
+ modal(old?'Choose replacement':request?'Song for '+request.name:tab==='Preview'?'Preview songs':'Add a singer',
  '<div class="flex query">'+field('query','Song, artist or YouTube link',220,term)+button('kb','Keys','ghost')+button('findYT','Search YouTube','youtube','play')+'</div>'+
  '<div class="tabs">'+tabs.map((t,j)=>button('filter'+j,t==='All'?'Picks':t)).join('')+'</div>'+
  '<div class="spread wrap" id="ytbar"><div class="flex">'+button('karaokeOnly','Karaoke','tune')+button('allVideos','All videos','tune')+'</div>'+button('ytSetup','Search setup','tune ghost')+'</div>'+
  '<div id="results" aria-live="polite"></div><div class="flex wrap" id="linkRow">'+button('paste','Use a YouTube link','ghost grow')+'</div><div id="keys" class="kb" hidden></div>');
  const query=$('query'),results=$('results');
  let revision=0;
- const back=()=>choose(index,tab,query.value,karaoke,album);
- const setup=()=>searchSetup(back,()=>{choose(index,'YouTube',query.value,karaoke);if(query.value.trim())$('findYT').click()});
+ const back=()=>choose(index,tab,query.value,karaoke,album,request);
+ const setup=()=>searchSetup(back,()=>{choose(index,'YouTube',query.value,karaoke,album,request);if(query.value.trim())$('findYT').click()});
  const searchTerm=()=>{const v=query.value.trim();return v+(karaoke&&!/\bkaraoke\b/i.test(v)?' karaoke':'')};
  function display(){
   revision++;cleanModal();
@@ -2173,7 +2155,7 @@ function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true,a
  function pick(t){
   const requireName=!t.title||!t.artist;
   modal('Who’s singing?',(requireName?(t.channel?'<p class="sub">YouTube · '+escapeText(t.channel)+' · Edit the title for your lineup.</p>':'')+field('customTitle','Song title',73,lineupTitle(t)):'<h3>'+escapeText(t.title)+'</h3><p>'+escapeText(t.artist)+'</p>')+
-   field('who','Singer or duo',28,old?.singer||t.singer||'')+
+   field('who','Singer or duo',28,old?.singer||request?.name||t.singer||'')+
    '<div class="tabs">'+desk.recent.map((s,j)=>button('r'+j,s)).join('')+'</div>'+
    '<div id="keys" class="kb"></div>'+button('join',old?'Save changes':'Add to '+(desk.mode==='split'?tvNames[desk.active]+' ':'')+'queue','accent','plus'),back);
   const who=$('who');
@@ -2193,6 +2175,7 @@ function choose(index=-1,tab=searchKey()?'YouTube':'All',prior='',karaoke=true,a
      l.q[pos]=song;if(!pos)touch(l)
     }else if(l.q.length<600)l.q.push(song);else return toast('Queue full.');
     desk.recent=[singer,...desk.recent.filter(s=>s!==singer)].slice(0,8);
+    if(request)removeSuggestion(request);
     commit();toast((old?'Updated ':'Queued ')+singer)
   })
  }
@@ -2241,7 +2224,7 @@ function setWatchSide(i){
 }
 function watchPanel(back,after=watchMenu){
  const current=desk.mode==='watch'?desk.lead:currentTV();
- modal('Karaoke + entertainment','<p>Choose where to sing. The other TV gets a watch screen. Open the selected service with its remote.</p>'+
+ modal('Karaoke + entertainment','<p>Choose where to sing. The other TV gets a watch screen. You can open the provider from HQ on a paired TV.</p>'+
  [0,1].map(i=>'<button id="side'+i+'" class="sidePick" aria-pressed="'+(i===current&&desk.mode==='watch')+'">'+ico('mic')+'<span>'+tvNames[i]+' karaoke</span>'+ico('tv')+'<span>'+tvNames[1-i]+' entertainment</span></button>').join('')+
  '<p class="sub">'+(desk.mode==='split'?'The selected TV keeps its queue. The second queue will pause.':'Your karaoke queue stays together when you switch sides.')+'</p>',typeof back==='function'?back:null);
  [0,1].forEach(i=>click('side'+i,()=>{setWatchSide(i);after()}))
@@ -2249,14 +2232,15 @@ function watchPanel(back,after=watchMenu){
 function watchSummary(){
  const i=1-desk.lead,p=serviceBy(desk.watch.service);
  return '<section class="card watchCard"><div class="spread"><small class="mint">'+tvNames[i]+' · Entertainment</small>'+button('changeSide','Swap TVs','ghost tune','swap')+'</div>'+
- '<h2>'+escapeText(desk.watch.title)+'</h2><p class="sub" id="watchState">'+escapeText(providerName(p)+' · '+(clients[i]?'Select Open on TV':'Pair to send a pick'))+'</p>'+
- '<div class="flex wrap">'+button('watchMenu','Choose what to watch','grow accent','tv')+button('watchPair',clients[i]?'TV options':'Pair '+tvNames[i],'ghost')+'</div></section>'
+ '<h2>'+escapeText(desk.watch.title)+'</h2><p class="sub" id="watchState">'+escapeText(providerName(p)+' · '+(clients[i]?'Waiting for TV':'Pair to send a pick'))+'</p>'+
+ (clients[i]&&!clients[i].panel?button('openProvider','Open '+providerName(p)+' on '+tvNames[i]+' TV','full', 'play','disabled'):'')+'<div class="flex wrap">'+button('watchMenu','Choose what to watch','grow accent','tv')+button('watchPair',clients[i]?'TV options':'Pair '+tvNames[i],'ghost')+'</div></section>'
 }
 function displayWatchStatus(){
  if(desk.mode!=='watch')return;
  const i=1-desk.lead,s=reports[i],p=serviceBy(desk.watch.service);
- const msg=!clients[i]?'Pair to send a pick':s.opened?'Link selected · finish in the TV app':s.ready?'Ready · select Open on TV':'Waiting for TV · refresh the TV page if needed';
+ const msg=!clients[i]?'Pair to send a pick':s.opened?'Link selected · finish in the TV app':s.ready?(s.canOpen?'Ready to open from HQ':clients[i]?.panel?'Phone QR available':'Refresh FIERCE TV for remote launch'):'Waiting for TV · refresh the TV page if needed';
  txt('watchState',providerName(p)+' · '+msg);
+ if($('openProvider'))$('openProvider').disabled=!s.canOpen||!s.ready||s.opened;
  txt('device'+i,clients[i]?'Entertainment':'Pair for entertainment')
 }
 function sendShow(show){
@@ -2264,12 +2248,12 @@ function sendShow(show){
  const t=1-desk.lead;
  desk.watch={service:show.service,title:show.title.trim()};reports[t]={};commit();
  if(!clients[t]){toast('Pick saved. Pair the '+tvNames[t]+' TV to display it.');return}
- toast('Select Open on the '+tvNames[t]+' TV')
+ toast('Pick sent to the '+tvNames[t]+' TV')
 }
 function watchMenu(){
  if(desk.mode!=='watch')return watchPanel();
  const t=1-desk.lead,list=choices(desk.services);
- modal(tvNames[t]+' entertainment','<p>Send a pick, then press Open on the TV. If the browser can’t play it, use the same service’s TV app. Karaoke keeps going '+tvNames[desk.lead].toLowerCase()+'.</p>'+
+ modal(tvNames[t]+' entertainment','<p>Choose a pick. Use Open on the host card to take the TV to the provider. Playback and sign-in depend on the TV. Karaoke keeps going '+tvNames[desk.lead].toLowerCase()+'.</p>'+
  '<div class="tiles">'+list.map(p=>tile(p,'pickService'+p.key)).join('')+'</div>'+
  '<div class="flex wrap">'+button('specific','Choose a title','grow ghost','plus')+button('services','My services','ghost grow')+button('suggest','Suggestions ('+suggestions.length+')','ghost grow')+'</div>');
  list.forEach(p=>click('pickService'+p.key,()=>sendShow({service:p.key,title:p.name})));
@@ -2296,7 +2280,7 @@ function servicePanel(back){
  })
 }
 function providerSelect(list,key){
- return '<select aria-label="Streaming service" id="service">'+list.map(p=>'<option value="'+p.key+'" '+(key===p.key?'selected':'')+'>'+escapeText(p.name+(p.parent?' · '+providerName(p):''))+'</option>').join('')+'</select>'
+ return '<select aria-label="Service or request type" id="service">'+list.map(p=>'<option value="'+p.key+'" '+(key===p.key?'selected':'')+'>'+escapeText(p.name+(p.parent?' · '+providerName(p):''))+'</option>').join('')+'</select>'
 }
 function customShow(req){
  const list=choices(desk.services),back=req?requestPanel:watchMenu;
@@ -2314,10 +2298,25 @@ function customShow(req){
    sendShow(show)
  })
 }
+function openProvider(){
+ const t=1-desk.lead,c=clients[t],s=desk.watch;
+ if(desk.mode!=='watch'||!c?.open||c.panel||!reports[t].canOpen||!validShow(s))return;
+ const name=providerName(serviceBy(s.service));
+ ask('Open '+name+' on '+tvNames[t]+' TV?', 'Only the entertainment TV will leave FIERCE TV. Provider playback and sign-in may require the remote. Use Back on that TV to reconnect. The other screen stays on karaoke.', 'Open '+name+' on TV',()=>{
+   if(desk.mode!=='watch'||t===desk.lead||c!==clients[t]||s!==desk.watch||!reports[t].canOpen)return toast('The TV or pick changed.');
+   if(!send(c,{type:'openProvider',screen:t,service:s.service,title:s.title}))toast('The TV is offline.')
+ })
+}
+function openOnReceiver(m){
+ if(!paired||!allowed||window.parent!==window||!latest?.watch||latest.screen!==m.screen||!validShow(latest.show)||latest.show.service!==m.service||latest.show.title!==m.title||!$('launchService')||$('launchService').dataset.opened==='1')return;
+ const url=launchURL(latest.show);
+ $('launchService').dataset.opened='1';send(channel,{type:'watchStatus',opened:true});
+ location.assign(url)
+}
 function watchBoard(f,previous){
  const p=serviceBy(f.show.service),name=providerName(p);
  if(previous?.watch&&previous.show.service===p.key&&previous.show.title===f.show.title&&$('launchService')){
-  send(channel,{type:'watchStatus',opened:$('launchService').dataset.opened==='1'});return
+  send(channel,{type:'watchStatus',canOpen:window.parent===window,opened:$('launchService').dataset.opened==='1'});return
  }
  killPlayer();root.className='tv';
  const link=escapeText(launchURL(f.show));
@@ -2327,7 +2326,7 @@ function watchBoard(f,previous){
  (window.parent&&window.parent!==window?button('launchService','Show phone QR','white','tv'):'<a id="launchService" class="white" rel="noopener noreferrer" target="_blank" href="'+link+'">'+ico('play')+'Open '+escapeText(name)+'</a>')+'</div></section>'+
  '<div class="foot"><span>Karaoke continues on the '+tvNames[1-f.screen].toLowerCase()+' TV. Reconnect here if the TV suspends this page.</span>'+button('leave','Disconnect','ghost')+'</div>';
  click('launchService',()=>{if(window.parent&&window.parent!==window)return companionPage(name,launchURL(f.show));$('launchService').dataset.opened='1';send(channel,{type:'watchStatus',opened:true});txt('launchNote','If nothing opens, use Home on the remote and choose '+name+'. Return to FIERCE TV for the next pick.')});
- click('leave',leaveTV);focusTV('launchService');send(channel,{type:'watchStatus',opened:false})
+ click('leave',leaveTV);focusTV('launchService');send(channel,{type:'watchStatus',canOpen:window.parent===window,opened:false})
 }
 
 // One invitation per session, on a separate peer with a single inbound action.
@@ -2337,7 +2336,7 @@ function qrSVG(link){
  const c=new QRCode(-1,0);c.addData(link);c.make();
  const n=c.getModuleCount();let d='';
  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(c.isDark(y,x))d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';
- return '<svg class="qr" role="img" aria-label="Scan to suggest a show" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path fill="black" d="'+d+'"/></svg>'
+ return '<svg class="qr" role="img" aria-label="Scan to join" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path fill="black" d="'+d+'"/></svg>'
 }
 function removeSuggestion(req){
  const i=suggestions.indexOf(req);if(i>=0)suggestions.splice(i,1);
@@ -2346,14 +2345,21 @@ function removeSuggestion(req){
 function refreshInbox(){
  if($('requests'))$('requests').innerHTML=ico('crowd')+(suggestions.length?'Guests · '+suggestions.length:'Guests');
  const inbox=$('inbox');if(!inbox)return;
- inbox.innerHTML=suggestions.map((r,j)=>'<div class="line wrap"><div class="grow"><strong>'+escapeText(r.title)+'</strong><span class="sub">'+escapeText(r.name+' · '+serviceBy(r.service).name)+'</span></div>'+button('review'+j,'Review','accent')+button('dismiss'+j,'Dismiss','ghost')+'</div>').join('')||'<p class="blank">No suggestions yet. Invite guests to send their picks.</p>';
+ inbox.innerHTML=suggestions.map((r,j)=>'<div class="line wrap"><div class="grow"><strong>'+escapeText(r.title)+'</strong><span class="sub">'+escapeText(r.name+' · '+(r.service==='karaoke'?'Karaoke':serviceBy(r.service).name))+'</span></div>'+button('review'+j,r.service==='karaoke'?'Pick video':'Review','accent')+button('dismiss'+j,'Dismiss','ghost')+'</div>').join('')||'<p class="blank">No suggestions yet. Invite guests to send their picks.</p>';
  suggestions.forEach((r,j)=>{
   click('dismiss'+j,()=>removeSuggestion(r));
-  click('review'+j,()=>{if(desk.mode!=='watch')watchPanel(requestPanel,()=>customShow(r));else customShow(r)})
+  click('review'+j,()=>{
+   if(r.service==='karaoke'){
+    const pick=()=>{choose(-1,'YouTube',r.title,true,-1,r);if(searchKey()&&!videoId(r.title))$('findYT').click()};
+    if(desk.mode!=='split')return pick();
+    modal('Choose a queue','<p>'+escapeText(r.name+' · '+r.title)+'</p>'+tvNames.map((name,i)=>button('singOn'+i,name+' TV','','mic')).join(''),requestPanel);
+    tvNames.forEach((_,i)=>click('singOn'+i,()=>{desk.active=i;draw();pick()}));return
+   }
+   if(desk.mode!=='watch')watchPanel(requestPanel,()=>customShow(r));else customShow(r)})
  })
 }
 function requestPanel(){
- modal('Guest suggestions','<p>Share a party QR code. Guests can suggest shows, movies or games. Only you can put a pick on the entertainment TV.</p>'+
+ modal('Guest suggestions','<p>Share a party QR code. Guests can request karaoke or suggest a show. You choose the video and decide what plays.</p>'+
  '<div class="flex wrap">'+button('guestLink',invites?.peer.open?'Show party QR':guestStarting?'Connecting…':'Invite guests','accent grow','plus',guestStarting?'disabled':'')+button('editServices','My services','ghost')+'</div>'+
  '<div id="inbox"></div>'+(invites?button('endInvites','Close guest link','ghost danger'):''));
  click('guestLink',openInvite);click('editServices',()=>servicePanel(requestPanel));click('endInvites',()=>{stopGuests();requestPanel()});refreshInbox()
@@ -2369,8 +2375,8 @@ function stopGuests(){
  try{s.peer.destroy()}catch{}
 }
 function acceptSuggestion(m,now,client){
- if(m?.type!=='suggest'||!validShow(m)||typeof m.name!=='string'||!m.name.trim()||m.name.length>28||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(m.name))return 'invalid';
- if(!choices(desk.services).some(p=>p.key===m.service))return 'invalid';
+ if(m?.type!=='suggest'||!(m.service==='karaoke'?validShow({service:'yt',title:m.title}):validShow(m))||typeof m.name!=='string'||!m.name.trim()||m.name.length>28||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(m.name))return 'invalid';
+ if(m.service!=='karaoke'&&!choices(desk.services).some(p=>p.key===m.service))return 'invalid';
  if(client.last&&now-client.last<8000)return 'wait';
  if(suggestions.length>=35)return 'full';
  const r={name:m.name.trim(),service:m.service,title:m.title.trim()};
@@ -2391,7 +2397,7 @@ function guestConnection(s,c){
 function invitePanel(){
  if(!invites?.peer.open)return requestPanel();
  const url=TVLINK+'#guest-'+invites.key;
- modal('Scan to suggest','<div class="invite">'+qrSVG(url)+'<div class="stack"><h3>What should we watch?</h3><p>Point a phone camera at this code. Guests see your service choices only. Keep HQ open. This link closes after six hours or when you end the session.</p>'+
+ modal('Scan to suggest','<div class="invite">'+qrSVG(url)+'<div class="stack"><h3>Requests are open</h3><p>Point a phone camera at this code. Guests see your service choices only. Keep HQ open. This link closes after six hours or when you end the session.</p>'+
  button('copyLink','Copy guest link','accent')+button('endInvites','Close guest link','ghost danger')+'</div></div>',requestPanel);
  click('copyLink',async()=>{try{await navigator.clipboard.writeText(url);toast('Guest link copied')}catch{toast('Scan the code with a phone instead.')}});
  click('endInvites',()=>{stopGuests();requestPanel()})
@@ -2422,7 +2428,7 @@ async function openInvite(){
 }
 async function guestInit(key){
  root.className='guest';
- root.innerHTML='<header>'+brand('TV')+'<small>Guest</small></header><section class="card stack"><h1>What should we watch?</h1><p id="guestNote" role="status">Connecting to the host…</p><div id="guestForm" class="stack" hidden></div>'+button('guestRetry','Reconnect','ghost',null,'hidden')+'</section>';
+ root.innerHTML='<header>'+brand('TV')+'<small>Guest</small></header><section class="card stack"><h1>Make a request</h1><p id="guestNote" role="status">Connecting to the host…</p><div id="guestForm" class="stack" hidden></div>'+button('guestRetry','Reconnect','ghost',null,'hidden')+'</section>';
  const retry=$('guestRetry'),form=$('guestForm');
  click('guestRetry',()=>location.reload());
  let peer,live=false,done=false,timeout,ack;
@@ -2445,16 +2451,16 @@ async function guestInit(key){
     if(done)return;
     if(m?.type==='closed')return offline();
     if(m?.type==='menu'&&Array.isArray(m.keys)){
-     const list=choices(m.keys);if(!list.length)return offline();
+     const list=[{key:'karaoke',name:'Karaoke request'},...choices(m.keys)];
      clearTimeout(timeout);clearTimeout(ack);live=true;
      const name=$('nick')?.value||'',title=$('suggestTitle')?.value||'',chosen=$('service')?.value;
-     form.innerHTML='<label>Your first name or nickname'+field('nick','Your name',28,name)+'</label><label>Service or sport'+providerSelect(list,chosen||list[0].key)+'</label><label>What’s on?'+field('suggestTitle','Game, movie or show',84,title)+'</label>'+button('submitPick','Send suggestion','accent','plus')+'<p class="sub">Only the host receives your name and pick. This direct connection uses PeerJS and may reveal your network address to the host.</p>';
-     form.hidden=false;txt('guestNote','Choose a service and send your pick to the host.');
+     form.innerHTML='<label>Your first name or nickname'+field('nick','Your name',28,name)+'</label><label>Request type'+providerSelect(list,chosen||list[0].key)+'</label><label>Song, show or game'+field('suggestTitle','Game, movie or show',84,title)+'</label>'+button('submitPick','Send suggestion','accent','plus')+'<p class="sub">Only the host receives your name and pick. This direct connection uses PeerJS and may reveal your network address to the host.</p>';
+     form.hidden=false;txt('guestNote','Your host will review your request.');
      const nameInput=$('nick'),titleInput=$('suggestTitle'),svc=$('service'),submit=$('submitPick');
-     const hint=()=>{titleInput.placeholder=serviceBy(svc.value)?.parent?'Optional · game or fight':'Game, movie or show'};
+     const hint=()=>{const song=svc.value==='karaoke';submit.textContent=song?'Request song':'Send suggestion';titleInput.placeholder=song?'Song and artist or YouTube link':serviceBy(svc.value)?.parent?'Optional · game or fight':'Game, movie or show'};
      svc.onchange=hint;hint();
      click('submitPick',()=>{
-      const p=serviceBy(svc.value),name=nameInput.value.trim(),title=titleInput.value.trim()||(p?.parent?p.name:'');
+      const p=list.find(p=>p.key===svc.value);if(!p)return;const name=nameInput.value.trim(),title=titleInput.value.trim()||(p?.parent?p.name:'');
       if(!name||!title)return txt('guestNote','Enter your name and a title.');
       if(!send(c,{type:'suggest',name,service:p.key,title}))return offline();
       submit.disabled=true;txt('guestNote','Sending your pick…');ack=setTimeout(offline,10000)
@@ -2478,13 +2484,13 @@ function launcherHint(i){
  return i===0?'On Google TV, bookmark this link in TV Bro. Put the browser next to your streaming apps in Projectivy.':'On Fire TV, bookmark this link in Silk. On the Silk tile in Homestead, hold Select or press Menu and choose Pin to front.'
 }
 function launchGuide(back){
- modal('Your TV home screens','<p>Keep your launcher. Bookmark the matching link on each TV for a direct route to its pairing code. You still approve each connection.</p>'+
+ modal('Your TV home screens','<p>Keep your launcher. Bookmark the matching link on each TV for a direct route to its pairing code. Approve from HQ with the numbers on the TV.</p>'+
  tvNames.map((name,i)=>'<div class="guide"><small class="mint">'+name+' · '+(i?'Fire TV':'Google TV')+'</small><p>'+launcherHint(i)+'</p><strong>'+quickURL(i)+'</strong></div>').join('')+
  '<p>Keep Paramount+, YouTube TV, Netflix and Prime Video near the browser. If Open takes you to a website that can’t play, use Home to select the app. Return to the browser when you want another pick.</p>',back);
  if(root.classList.contains('tv'))focusTV('exitModal')
 }
 function tvHelp(){
- modal('Connect your TVs','<p>Open this page on each TV and select Pair this TV. In HQ, tap the matching Inside or Outside tile. Enter the TV code, allow the request on the TV and approve the matching number here.</p><h3>'+TVLINK+'</h3>'+
+ modal('Connect your TVs','<p>Open this page on each TV and select Pair this TV. In HQ, tap the matching Inside or Outside tile. Type the eight digits, then the new six digits in HQ. Keep both tabs open for automatic reconnection for up to six hours. The TV browser may require a first Play.</p><h3>'+TVLINK+'</h3>'+
  button('guides','Homestead & Projectivy shortcuts','ghost','tv')+
  '<p><b>Video + lineup</b> displays the next singers on the other TV. Tap the audio button to swap.</p><p><b>Mirror</b> plays the same video with sound on one TV. Buffering or ads may cause drift.</p><p><b>Separate</b> gives each TV its own karaoke queue. The outside queue stays in this browser.</p><p><b>Entertainment</b> puts karaoke on one TV and a streaming pick on the other. Use Suggestions to invite friends by QR code.</p><p>Keep HQ open on the same network. Connect your speaker to the karaoke TV and plug the mic receiver into the speaker. YouTube decides Premium benefits using the browser playing the video. The playlist connection on your phone is separate.</p>');
  click('guides',()=>launchGuide(tvHelp))
@@ -2567,15 +2573,43 @@ function checkedImport(m){
  }
  return {name:m.name.trim(),items:out}
 }
+function publicListId(text){
+ try{
+  const u=new URL(text.trim());
+  if(u.protocol!=='https:'||!['youtube.com','www.youtube.com','music.youtube.com','m.youtube.com','youtu.be'].includes(u.hostname))return '';
+  const id=u.searchParams.get('list');return /^[a-zA-Z0-9_-]{8,90}$/.test(id||'')?id:''
+ }catch{return ''}
+}
+async function linkedPlaylist(id,signal){
+ const key=searchKey();
+ if(!key)throw Error('Set up YouTube search in HQ first.');
+ const cfg={maxResults:'50',playlistId:id,part:'snippet,contentDetails',fields:'nextPageToken,items(snippet(title,videoOwnerChannelTitle),contentDetails(videoId))'};
+ const items=[];
+ try{
+  const meta=await youtubeRequest('playlists',{part:'snippet',id,fields:'items(snippet(title))'},key,signal);
+  if(!meta.items[0]?.snippet?.title)throw Error();
+  let next='';
+  for(let page=0;page<4;page++){
+   const data=await youtubeRequest('playlistItems',{...cfg,pageToken:next},key,signal);
+   items.push(...phonePlaylistItems(data.items));
+   next=data.nextPageToken;if(!next||signal.aborted)break
+  }
+  const list=checkedImport({type:'playlist',name:ytText(meta.items[0].snippet.title).slice(0,150),items});
+  if(!list)throw Error();
+  return list
+ }catch(e){
+  throw Error(/quota|dailyLimit|api_key/i.test(e?.reason||'')?'Check the YouTube search setup and API limit in HQ.':'Could not read this playlist. Use a public or unlisted YouTube playlist link. Private lists require Google approval.')
+ }
+}
 function musicId(code){return 'fhq-playlist-v1-'+code}
 function openImports(){choose(-1,'Playlists','',true,0)}
 async function linkMusic(back,open=openImports){
  modal('Connect your phone','<div id="musicStatus" class="stack" role="status"><p>Making your private QR code…</p></div>',back);
  const box=$('musicStatus'),key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
- let timer,peer,conn,stop=false,matched=false,done=false;
+ let timer,peer,conn,stop=false,matched=false,done=false,linkJob=null;
  function finish(){
   if(stop)return;
-  stop=true;clearTimeout(timer);try{conn?.close()}catch{}try{peer?.destroy()}catch{}
+  stop=true;linkJob?.abort();clearTimeout(timer);try{conn?.close()}catch{}try{peer?.destroy()}catch{}
  }
  modalCleanup=finish;
  function error(msg){
@@ -2593,7 +2627,7 @@ async function linkMusic(back,open=openImports){
    if(stop||conn)return;
    expires(300000);
    const url=TVLINK+'#playlists-'+key;
-   box.innerHTML='<div class="invite">'+qrSVG(url)+'<div class="stack"><h3>Scan with your phone</h3><p>Use your camera. Compare the groups on both screens, then approve Google access on your phone.</p><p class="sub">For your phone only. Keep this screen open. The code expires in five minutes.</p>'+button('copyPairURL','Copy private link','ghost')+'</div></div>';
+   box.innerHTML='<div class="invite">'+qrSVG(url)+'<div class="stack"><h3>Scan with your phone</h3><p>Use your camera. Compare the groups on both screens, then use Google or paste a shared playlist link on your phone.</p><p class="sub">For your phone only. Keep this screen open. The code expires in five minutes.</p>'+button('copyPairURL','Copy private link','ghost')+'</div></div>';
    click('copyPairURL',async()=>{try{await navigator.clipboard.writeText(url);toast('Private link copied. Use it only on your phone.')}catch{toast('Scan the QR code with your phone camera instead.')}})
   });
   peer.on('connection',c=>{
@@ -2611,13 +2645,19 @@ async function linkMusic(back,open=openImports){
     click('allowPhone',()=>{
      if(stop||matched||!c.open||mark!==receiverFingerprint(c,true))return;
      matched=true;expires(600000);
-     box.innerHTML='<h3 class="mint">Phone connected</h3><p>On your phone, tap Continue with Google. Select a YouTube playlist and tap Send to HQ.</p><p class="sub">Keep both screens open. Only the playlist you select is sent here.</p>';
+     box.innerHTML='<h3 class="mint">Phone connected</h3><p>On your phone, connect Google for private playlists or paste a public or unlisted playlist link.</p><p class="sub">Keep both screens open. Only the playlist you select is sent here.</p>';
      if(!send(c,{type:'hostReady'}))lost()
     })
    });
-   c.on('data',m=>{
-    if(stop||!matched||done||!c.open)return;
-    const entry=checkedImport(m);
+   c.on('data',async m=>{
+    if(stop||!matched||done||!c.open||linkJob)return;
+    let entry=checkedImport(m);
+    if(m?.type==='sharedList'&&typeof m.id==='string'&&/^[a-zA-Z0-9_-]{8,90}$/.test(m.id)){
+     linkJob=new AbortController();box.innerHTML='<h3>Opening the shared playlist…</h3>';
+     try{entry=await linkedPlaylist(m.id,linkJob.signal)}
+     catch(e){if(stop)return;send(c,{type:'unavailable'});error(e.message);return}
+     if(stop||!c.open)return
+    }
     if(!entry)return;
     done=true;clearTimeout(timer);
     if(imports.length>=12){send(c,{type:'limit'});box.innerHTML='<p>Your session already has 12 playlists. Clear imported playlists to start again.</p>';return}
@@ -2663,7 +2703,7 @@ async function phoneMusic(key){
  root.className='guest phoneFlow';
  root.innerHTML='<header>'+brand('HQ')+'<small>My YouTube</small></header><section class="stack card" id="phoneFlow" aria-live="polite"></section>';
  const box=$('phoneFlow');
- let peer,conn,client,token='',matched=false,closed=false,timer,attempt=0,request,pack=null,waiting=false;
+ let peer,conn,client,options,token='',matched=false,closed=false,timer,attempt=0,request,pack=null,waiting=false;
  const put=s=>{if(!closed){box.innerHTML=s;window.scrollTo(0,0)}};
  const msg=label=>put('<p>'+escapeText(label)+'</p>');
  const finish=(label)=>{
@@ -2681,15 +2721,34 @@ async function phoneMusic(key){
    '<div class="flex wrap"><a class="ghost" href="https://www.youtube.com/t/terms">YouTube terms</a><a class="ghost" href="https://policies.google.com/privacy">Google privacy</a><a class="ghost" href="https://myaccount.google.com/connections">Manage access</a></div>');
   click('finishPhone',offline)
  }
+ function usePlaylistLink(){
+ put('<h2>Playlist link</h2><p>Paste a public or unlisted playlist link from YouTube or YouTube Music. HQ receives the list ID and loads up to 200 entries for this session.</p>'+
+  field('linkToList','YouTube playlist link',1500,'','url')+'<p id="pasteError" role="status"></p>'+button('sendListLink','Send playlist to HQ','accent')+button('toGoogle','Back to sign-in','ghost'));footer();
+ click('toGoogle',()=>authUI());
+ click('sendListLink',()=>{
+  const id=publicListId($('linkToList').value);
+  if(!id)return txt('pasteError','Use a YouTube link with a list ID.');
+  if(waiting)return;
+  waiting=true;if(!send(conn,{type:'sharedList',id}))return offline();
+  msg('Opening playlist in HQ…');expire(95000)
+ })
+}
  function authUI(info=''){
   if(closed||!matched)return;
   token='';pack=null;
   put('<h2>Connect YouTube</h2>'+(info?'<p class="warn">'+escapeText(info)+'</p>':'')+
    '<p>Sign in to the Google account approved for FIERCE HQ. Allow read-only YouTube access to choose a playlist. This does not sign the TV in to Premium.</p>'+
-   button('googleConnect','Continue with Google','white'));footer();
+   '<label>Google email (optional)'+field('loginHint','Approved Google account',254,'','email')+'</label><p class="sub">If you saw 403, enter the approved email here. It goes to Google for sign-in only. Check the account on the Google screen.</p>'+
+   button('googleConnect','Continue with Google','white')+button('useLink','Use a playlist link','ghost','music'));footer();
+  click('useLink',usePlaylistLink);
   click('googleConnect',()=>{
    $('googleConnect').disabled=true;
-   try{client.requestAccessToken({prompt:'select_account'})}catch{authUI('Use your phone’s regular browser and allow the Google sign-in window.')}
+   try{
+    const hint=$('loginHint').value.trim();
+    if(hint&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hint))return authUI('Check your Google email address.');
+    if(hint){const target=window.google.accounts.oauth2.initTokenClient({...options,login_hint:hint,prompt:'consent'});target.requestAccessToken()}
+    else client.requestAccessToken({prompt:'select_account'})
+   }catch{authUI('Use your phone’s regular browser and allow the Google sign-in window.')}
   })
  }
  async function prepare(){
@@ -2697,17 +2756,19 @@ async function phoneMusic(key){
   try{
    await loadPhoneGoogle();if(closed)return;
    const api=window.google.accounts.oauth2;
-   client=api.initTokenClient({
+   options={
     client_id:googleClientHQ,scope:readScopeHQ,include_granted_scopes:false,
     error_callback:()=>{if(!closed)authUI('Google sign-in closed. Try again in your phone’s regular browser.')},
     callback:r=>{
       if(closed)return;
+      if(r?.error==='access_denied')return authUI('403 · Google declined this account. Check the exact test email, or use a public or unlisted link below.');
       if(r?.error||!r?.access_token||!api.hasGrantedAllScopes(r,readScopeHQ))return authUI('YouTube read access wasn’t granted. Check your Google account and try again.');
       token=r.access_token;lists()
     }
-   });
+   };
+   client=api.initTokenClient(options);
    authUI()
-  }catch{finish('Google sign-in could not load')}
+  }catch{if(!closed){put('<h2>Google sign-in unavailable</h2>'+button('useLink','Use a playlist link','white'));click('useLink',usePlaylistLink);footer()}}
  }
  async function loading(task){
   const id=++attempt;request?.abort();request=new AbortController();
@@ -2774,10 +2835,242 @@ async function phoneMusic(key){
     if(closed)return;
     if(m?.type==='hostReady')prepare();
     if(waiting&&m?.type==='received')finish('Playlist sent to HQ');
+    if(waiting&&m?.type==='unavailable')finish('Check the playlist message in HQ');
     if(waiting&&m?.type==='limit')finish('Clear old imports in HQ first')
    })
   })
  }catch{offline()}
+}
+
+// A tab can resume a verified session for six hours. The directory sees only an eight-digit address.
+// Bind reconnect proofs to the two DTLS identities. No automatic reconnect if storage or crypto is unavailable.
+const tvSlot=()=>preferredScreen===-1?'tv':('tv'+preferredScreen);
+const hostSlot=i=>'host'+i;
+const keyName=k=>'fierce.pair.v2.'+k;
+function ticket(k){
+ try{
+  const r=JSON.parse(sessionStorage.getItem(keyName(k)));
+  if(r&&r.until>Date.now()&&/^\d{8}$/.test(r.address)&&/^[a-f0-9]{64}$/.test(r.secret)&&[0,1].includes(r.side)&&crypto.subtle)return r
+ }catch{}
+ return null
+}
+function remember(k,r){
+ try{if(!r)sessionStorage.removeItem(keyName(k));else sessionStorage.setItem(keyName(k),JSON.stringify(r))}catch{}
+}
+function newTicket(address,side){
+ const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+ return {secret,address,side,until:Date.now()+21600000}
+}
+async function reconnectProof(r,c,host,who){
+ const pc=c.peerConnection;
+ const mark=local=>pc?.[local?'localDescription':'remoteDescription']?.sdp?.match(/^a=fingerprint:sha-256 ((?:[0-9a-f]{2}:){31}[0-9a-f]{2})\s*$/im)?.[1].toUpperCase();
+ const a=mark(host),b=mark(!host);if(!a||!b)throw Error('Reconnect unavailable');
+ const enc=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',enc.encode(r.secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const tag=await crypto.subtle.sign('HMAC',key,enc.encode(JSON.stringify([who,r.address,r.side,a,b])));
+ return Array.from(new Uint8Array(tag),v=>v.toString(16).padStart(2,'0')).join('')
+}
+const retryLinks=[null,null];
+function acceptScreen(i,c,close=true){
+ if(clients[i])return c.close();
+ clearTimeout(retryLinks[i]);retryLinks[i]=null;
+ c.seen=Date.now();clients[i]=c;reports[i]={};
+ if(close)closeModal();draw();broadcast()
+}
+function reconnectScreen(i,delay=1000,attempt=0){
+ clearTimeout(retryLinks[i]);retryLinks[i]=null;
+ const t=ticket(hostSlot(i));
+ if(!t||t.side!==i||clients[i]||attempt>9)return;
+ retryLinks[i]=setTimeout(async()=>{
+  retryLinks[i]=null;
+  const valid=()=>ticket(hostSlot(i))?.secret===t.secret&&!clients[i];
+  if(!valid())return;
+  if(pendingPair||$('pairInfo'))return reconnectScreen(i,4000,attempt);
+  let p,c,closed=false;
+  function fail(){
+   if(closed)return;closed=true;
+   if(c&&clients[i]===c){lostTV(i);return}
+   try{p?.destroy()}catch{}
+   if(valid())reconnectScreen(i,Math.min(12000,2000+attempt*1500),attempt+1)
+  }
+  try{
+   await peerLibrary();if(!valid())return;
+   p=new Peer();
+   setTimeout(()=>{if(!c||clients[i]!==c)fail()},11000);
+   p.on('error',()=>{if(!c||clients[i]!==c)fail()});
+   p.on('open',()=>{
+    if(!valid()||closed||c)return;
+    c=p.connect(peerName(t.address),{reliable:true,serialization:'json'});
+    if(!c)return fail();
+    c.hqPeer=p;
+    c.on('close',fail);c.on('error',fail);
+    c.on('open',async()=>{
+     try{const tag=await reconnectProof(t,c,true,'host');
+      if(!valid()||closed||!send(c,{type:'resume',screen:i,tag}))fail()
+     }catch{fail()}
+    });
+    c.on('data',async m=>{
+     if(closed)return;
+     if(clients[i]===c)return incoming(i,c,m);
+     try{
+      if(m?.type!=='resumed'||m.tag!==await reconnectProof(t,c,true,'tv')||!valid()||closed||pendingPair||$('pairInfo'))return fail();
+      acceptScreen(i,c,false);toast(tvNames[i]+' TV reconnected')
+     }catch{fail()}
+    })
+   })
+  }catch{fail()}
+ },delay)
+}
+function lostTV(i){
+ drop(i,true);draw();reconnectScreen(i);
+ toast(tvNames[i]+' TV disconnected. '+(ticket(hostSlot(i))?'Trying to reconnect…':'Open Screens to pair again.'))
+}
+function connectScreen(i){
+ let entry='',phase='address',address='',active=null;
+ const keys=[1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'];
+ modal('Pair '+tvNames[i]+' TV','<p id="pairGuide">Open <b>'+escapeText(quickURL(i))+'</b> on the '+tvNames[i]+' TV. Enter the eight digits shown there.</p><div class="pin" id="pin">···· ····</div><div class="pad" id="pairKeys">'+keys.map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">The next code confirms the connection from here.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play here in HQ','ghost','play'));
+ const b=$('connect'),local=$('localScreen');
+ const valid=()=>b.isConnected&&!clients[i];
+ modalCleanup=()=>{if(active&&pendingPair===active){pendingPair=null;active.close()}};
+ click('localScreen',()=>{remember(hostSlot(i),null);openLocalScreen(i)});
+ const show=()=>{
+  const n=phase==='confirm'?6:8,z=entry.padEnd(n,'·');txt('pin',z.slice(0,n/2)+' '+z.slice(n/2));
+  b.disabled=entry.length!==n
+ };
+ keys.forEach((v,j)=>click('num'+j,()=>{
+  if(!['address','confirm'].includes(phase))return;
+  entry=v==='Clear'?'':v==='⌫'?entry.slice(0,-1):(entry+v).slice(0,phase==='confirm'?6:8);show()
+ }));
+ function reset(msg){
+   if(active){const old=active;active=null;if(pendingPair===old)pendingPair=null;old.close()}
+   if(!valid())return;
+   local.disabled=false;entry='';phase='address';b.textContent='Connect';show();
+   txt('pairGuide','Enter the current eight digits on the '+tvNames[i]+' TV.');txt('pairInfo',msg)
+ }
+ function accept(c,t){
+  if(!valid()||!c.open||c!==active||pendingPair!==c)return;
+  active=pendingPair=null;remember(hostSlot(i),t);acceptScreen(i,c)
+ }
+ b.onclick=async()=>{
+  if(phase==='confirm'&&entry.length===6&&active){
+   phase='checking';b.disabled=true;txt('pairInfo','Checking the code…');
+   if(!send(active,{type:'answer',pin:entry,fingerprint:receiverFingerprint(active,true)}))reset('Connection lost. Try again.');return
+  }
+  if(phase==='legacy'&&active)return accept(active,null);
+  if(phase!=='address'||entry.length!==8)return;
+  address=entry;phase='opening';b.disabled=local.disabled=true;txt('pairInfo','Contacting the TV…');
+  try{
+   await peerLibrary();if(!valid())return;
+   if(!hostPeer||hostPeer.destroyed){
+    hostPeer=new Peer();
+    hostPeer.on('error',e=>{if(e.type==='peer-unavailable'){pendingPair?.unavailable?.()}else toast('Check the pairing connection.')});
+    hostPeer.on('disconnected',()=>{if(hostPeer&&!hostPeer.destroyed)try{hostPeer.reconnect()}catch{}})
+   }
+   if(!hostPeer.open)await new Promise((res,rej)=>{hostPeer.once('open',res);setTimeout(()=>rej(Error('Cannot reach the pairing service.')),12000)});
+   if(!valid())return;
+   const c=hostPeer.connect(peerName(address),{reliable:true,serialization:'json'});
+   if(!c)throw Error('This browser cannot connect.');
+   pendingPair=active=c;
+   const fail=()=>{if(clients[i]===c)return lostTV(i);if(active===c)reset('Check the TV for a fresh code. Use the matching Inside or Outside tile.')};
+   c.on('close',fail);c.on('error',fail);c.unavailable=fail;
+   setTimeout(()=>{if(active===c)fail()},90000);
+   c.on('open',()=>{if(pendingPair!==c)return c.close();send(c,{type:'request',screen:i,handsFree:true});txt('pairInfo','Look for a second code. Older TV pages may ask you to select Allow.')});
+   c.on('data',m=>{
+    if(clients[i]===c)return incoming(i,c,m);
+    if(pendingPair!==c||!valid()||!m)return;
+    if(m.type==='challenge'&&phase==='opening'){
+     phase='confirm';entry='';b.textContent='Pair TV';show();
+     txt('pairGuide','Type the new six digits shown on the '+tvNames[i]+' TV.');txt('pairInfo','The TV can reconnect for six hours in these tabs. Disconnect to forget it.');return
+    }
+    if(m.type==='verified'&&phase==='checking'&&/^[a-f0-9]{64}$/.test(m.secret)){
+     return accept(c,{secret:m.secret,address,side:i,until:Date.now()+21600000})
+    }
+    if(m.type==='allow'&&phase==='opening'&&/^\d{4}$/.test(m.pin)){
+     phase='legacy';txt('pairInfo','Match '+m.pin+' on the TV before sharing the singer list.');b.textContent='Approve '+m.pin;b.disabled=false
+    }
+   })
+  }catch(e){reset(e.message||'Connection failed. Try again.')}
+ }
+}
+
+// Player audio is separate from the TV's hardware volume. Never raise volume on initial pairing.
+const roomMix=[{},{}];
+function audioFrame(i){
+ const f=frame(desk,i),mix=roomMix[i];
+ if(!f.view){f.quiet=!!mix.quiet;if(Number.isInteger(mix.level))f.level=mix.level}
+ return f
+}
+function setAudio(f,change=false){
+ if(!playerReady||!player||f?.view)return;
+ if(Number.isInteger(f.level)&&f.level>=0&&f.level<=100&&player.getVolume?.()!==f.level)player.setVolume?.(f.level);
+ if(f.muted||f.quiet)player.mute();else if(change&&f.leader)player.unMute()
+}
+function handleDeck(m){
+ const f=latest;
+ if(!paired||!f||f.view||f.lane!==m.lane||f.q[0]?.id!==m.id||f.rev!==m.rev||!playerReady||!player)return;
+ if(m.type==='cue'&&Number.isFinite(m.sec)&&m.sec>=0&&m.sec<86400&&player.getDuration()>0&&videoId(player.getVideoUrl())===m.id){
+  if(![1,2,3].includes(player.getPlayerState()))return;
+  f.sec=Math.min(m.sec,Math.max(0,player.getDuration()-1));
+  player.seekTo(f.sec,true);lastSecond=-1
+ }
+ if(m.type==='retry'&&f.play&&visiblePlayer()){touched=false;applyPlay(true)}
+}
+function transport(){
+ return '<div class="mixLine">'+button('rewind','−10 s','step',null,'aria-label="Back 10 seconds"')+
+ button('forward','+10 s','step',null,'aria-label="Forward 10 seconds"')+
+ button('quiet','Mute','quiet',null,'aria-label="Mute karaoke"')+
+ '<div class="levels">'+button('lessVol','−','',null,'aria-label="Volume down"')+'<span id="level" aria-label="YouTube volume">—</span>'+button('moreVol','+','',null,'aria-label="Volume up"')+'</div></div>'+
+ button('retrySong','Retry playback','full',null,'hidden')+'<p class="sub" id="startHint" hidden>Some TVs require a first Play on the TV.</p>'
+}
+function cueActive(seconds){
+ const t=currentTV(),l=lane(),r=reports[t];
+ if(!clients[t]?.open||r.rev!==l.rev||r.id!==l.q[0]?.id||r.lane!==desk.active||!(r.duration>0)||!Number.isFinite(seconds))return;
+ const sec=Math.max(0,Math.min(r.duration-1,seconds,86399));
+ const m={type:'cue',sec,lane:desk.active,id:r.id,rev:l.rev};
+ if(!send(clients[t],m))return toast('Reconnect the TV to seek.');
+ if(desk.mode==='mirror')send(clients[1-t],m);
+ l.sec=sec;updateMeters()
+}
+function volumeOf(i){
+ const x=reports[i].level;
+ return Number.isInteger(roomMix[i].level)?roomMix[i].level:Number.isInteger(x)&&x>=0&&x<=100?x:null
+}
+function adjustMix(i,step){
+ if(!clients[i]?.open||role(desk,i).view||role(desk,i).muted)return;
+ const mix=roomMix[i],level=volumeOf(i);
+ if(step===0)mix.quiet=!mix.quiet;
+ else if(level===null)return toast('Start a video to adjust the YouTube volume.');
+ else mix.level=Math.max(0,Math.min(100,level+step));
+ send(clients[i],audioFrame(i));updateMeters()
+}
+function bindTransport(){
+ const seek=$('scrub');if(!seek)return;
+ seek.oninput=()=>{seek.dragging=true;txt('time',timeText(+seek.value)+' / '+timeText(+seek.max))};
+ seek.onchange=()=>{seek.dragging=false;cueActive(+seek.value)};
+ seek.onpointercancel=seek.onblur=()=>{seek.dragging=false;updateMeters()};
+ click('rewind',()=>cueActive(lane().sec-10));click('forward',()=>cueActive(lane().sec+10));
+ click('quiet',()=>adjustMix(currentTV(),0));click('lessVol',()=>adjustMix(currentTV(),-5));click('moreVol',()=>adjustMix(currentTV(),5));
+ click('retrySong',()=>{
+  const l=lane(),t=currentTV();
+  const msg={type:'retry',id:l.q[0]?.id,rev:l.rev,lane:desk.active};
+  send(clients[t],msg);if(desk.mode==='mirror')send(clients[1-t],msg)
+ })
+}
+function meterDeck(t,l,ok,rep){
+ const s=$('scrub');if(!s)return;
+ const available=!!clients[t]?.open,canSeek=available&&ok&&Number.isFinite(rep.duration)&&rep.duration>0&&rep.duration<86400;
+ const mix=roomMix[t],level=volumeOf(t),issue=!!(ok&&l.play&&['Select Play on TV','Paused on TV'].includes(rep.notice));
+ if(!s.dragging){
+  s.max=canSeek?Math.floor(rep.duration):1;s.value=canSeek?Math.floor(l.sec):0;
+  s.style.setProperty?.('--done',(canSeek?Math.min(100,l.sec/rep.duration*100):0)+'%')
+ }
+ for(const id of ['scrub','rewind','forward'])$(id).disabled=!canSeek;
+ $('quiet').disabled=!available;$('quiet').textContent=mix.quiet?'Unmute':'Mute';$('quiet').setAttribute('aria-label',mix.quiet?'Unmute karaoke':'Mute karaoke');
+ $('quiet').setAttribute('aria-pressed',String(!!mix.quiet));
+ $('lessVol').disabled=!available||level===null||level<=0;
+ $('moreVol').disabled=!available||level===null||level>=100;
+ txt('level',available&&level!==null?level+'%':'—');
+ $('retrySong').hidden=!issue;$('startHint').hidden=!issue
 }
 
 let lastSecond=-1,finishedKey="",tvPeer=null,channel=null,paired=false,allowed=false,pairTimer=null,seenAt=0,latest=null,player=null,playingKey='',playerReady=false,touched=false,playerLabel='',timerId,screenGen=0,ytLoad;
@@ -2803,41 +3096,66 @@ function resetTV(){
  if(old){try{old.close()}catch{}}
  const peer=tvPeer;tvPeer=null;if(peer)try{peer.destroy()}catch{}
 }
-function leaveTV(){resetTV();tvHome()}
-function stopped(msg){resetTV();pairingPage('Offline',msg,'Try again',startPair,'Connection lost')}
+function leaveTV(){remember(tvSlot(),null);resetTV();tvHome()}
+function stopped(msg){resetTV();pairingPage('Offline',msg,'Try again',startPair,'Connection lost');if(preferredScreen>=0||ticket(tvSlot()))pairTimer=setTimeout(startPair,6000)}
 async function startPair(){
  resetTV();awake();const gen=screenGen;
  pairingPage('Pairing…','Requesting a one-time TV code.');
  try{
   await peerLibrary();if(screenGen!==gen)return;
   if(!window.RTCPeerConnection)throw Error('This browser lacks WebRTC. Open FIERCE TV in another browser or use a laptop connected to the TV.');
-  const code=codeDigits(8);
+  const saved=ticket(tvSlot()),code=saved?.address||codeDigits(8);
   const p=new Peer(peerName(code));tvPeer=p;
   const valid=()=>gen===screenGen&&p===tvPeer;
   pairTimer=setTimeout(()=>{if(valid())stopped('Pairing timed out. Check your Wi-Fi.')},16000);
   p.on('open',()=>{
    if(!valid()||channel)return;
    clearTimeout(pairTimer);
-   pairingPage(code.slice(0,4)+' '+code.slice(4),'In FIERCE HQ, choose Inside TV or Outside TV and enter these eight digits. This code expires in five minutes.','New code',startPair,preferredScreen<0?'Your TV code':tvNames[preferredScreen]+' TV code');
-   pairTimer=setTimeout(()=>{if(valid()&&!channel)startPair()},300000)
+   pairingPage(code.slice(0,4)+' '+code.slice(4),(saved?'Waiting for HQ to reconnect. To pair again, enter these digits in HQ.':'Enter these eight digits in HQ → Screens. The code changes in five minutes.'),'New code',()=>{remember(tvSlot(),null);startPair()},preferredScreen<0?'Your TV code':tvNames[preferredScreen]+' TV code');
+   pairTimer=setTimeout(()=>{if(valid()&&!channel)startPair()},saved?Math.max(1000,saved.until-Date.now()):300000)
   });
   p.on('error',e=>{
    if(!valid()||paired)return;
-   if(e.type==='unavailable-id')return startPair();
+   if(e.type==='unavailable-id'){if(saved)remember(tvSlot(),null);pairTimer=setTimeout(startPair,1300);return}
    stopped('Pairing unavailable. Check the connection or try a different browser.')
   });
   p.on('connection',c=>{
    if(!valid()||channel){c.on('open',()=>c.close());return}
    channel=c;clearTimeout(pairTimer);
-   pairTimer=setTimeout(()=>{if(valid()&&!paired)stopped('Approval timed out. Pair this TV again.')},60000);
-   c.on('close',()=>{if(c===channel)stopped('HQ disconnected. Pair this TV again.')});
-   c.on('error',()=>{if(c===channel)stopped('The signal was interrupted. Pair this TV again.')});
-   let requesting=false,side=-1;
-   c.on('data',m=>{
+   pairTimer=setTimeout(()=>{if(valid()&&!paired)startPair()},95000);
+   c.on('close',()=>{if(c===channel)startPair()});
+   c.on('error',()=>{if(c===channel)startPair()});
+   let requesting=false,side=-1,pin=null;
+   c.on('data',async m=>{
     if(!valid()||c!==channel||!m||typeof m!=='object')return;
+    if(m.type==='resume'&&!requesting&&!allowed){
+     requesting=true;
+     const t=ticket(tvSlot());
+     try{
+      if(!t||t.address!==code||t.side!==m.screen||m.tag!==await reconnectProof(t,c,false,'host'))throw Error();
+      const tag=await reconnectProof(t,c,false,'tv');
+      if(!valid()||channel!==c)return;
+      side=t.side;allowed=true;send(c,{type:'resumed',tag})
+     }catch{if(valid()&&channel===c)startPair()}
+     return
+    }
+    if(m.type==='answer'&&pin!==null){
+     const expected=pin;pin=null;
+     if(m.pin!==expected||!m.fingerprint||m.fingerprint!==receiverFingerprint(c,false)){
+       remember(tvSlot(),null);startPair();return
+     }
+     const t=newTicket(code,side);
+     allowed=true;remember(tvSlot(),t);
+     send(c,{type:'verified',secret:t.secret});return
+    }
     if(m.type==='request'&&!requesting&&[0,1].includes(m.screen)){
      if(preferredScreen>=0&&m.screen!==preferredScreen){stopped('This bookmark is for the '+tvNames[preferredScreen]+' TV. Pair the matching tile in HQ.');return}
      requesting=true;side=m.screen;
+     if(m.handsFree&&receiverFingerprint(c,false)){
+      pin=codeDigits(6);
+      pairingPage(pin.slice(0,3)+' '+pin.slice(3),'Type these six digits in HQ to finish. No button press needed here.','Cancel',()=>{remember(tvSlot(),null);startPair()},tvNames[side]+' TV · Confirm in HQ');
+      send(c,{type:'challenge'});return
+     }
      pairingPage(tvNames[side]+' TV','Allow this connection only if you just entered the code in your FIERCE HQ.','Allow',()=>{
       const pin=codeDigits(4);allowed=true;
       pairingPage(pin,'Approve this matching number in HQ to show the singer lineup.','Cancel',leaveTV,'Confirm in HQ');
@@ -2853,8 +3171,10 @@ async function startPair(){
      seenAt=Date.now();showFrame(m);return
     }
     if(!paired)return;
+    if(m.type==='openProvider')return openOnReceiver(m);
+    if(m.type==='cue'||m.type==='retry')handleDeck(m);
     if(m.type==='ping'){seenAt=Date.now();send(c,{type:'pong'})}
-    if(m.type==='bye')leaveTV();
+    if(m.type==='bye'){remember(tvSlot(),null);startPair();return}
     if(m.type==='align'&&latest?.muted&&latest?.play&&latest.q[0]?.id===m.id&&latest.rev===m.rev&&playerReady&&player?.getPlayerState()===1&&Number.isFinite(m.sec)&&m.sec>=0&&m.sec<86400&&Math.abs(player.getCurrentTime()-m.sec)>2.2)player.seekTo(m.sec,true)
    });
   })
@@ -2881,7 +3201,7 @@ function monitor(){
   const sec=player.getCurrentTime(),ps=player.getPlayerState();
   if(ps===1||(ps===3&&lastSecond>=0&&sec>lastSecond+.15)){
     touched=true;
-    if(f.muted&&!player.isMuted())player.mute();
+    if((f.muted||f.quiet)&&!player.isMuted?.())player.mute();
     if(playerLabel!=='Playing')statusTV('Playing')
   }
   if(ps===0&&touched)finished();
@@ -2898,7 +3218,7 @@ function finished(){
 function report(type='tick',notice=playerLabel){
  const f=latest,now=f?.q?.[0];if(!now||f.view||!paired||!now.id)return;
  const sec=playerReady?player.getCurrentTime():f.sec;
- send(channel,{type,rev:f.rev,lane:f.lane,id:now.id,sec,duration:playerReady?player.getDuration():0,notice})
+ send(channel,{type,rev:f.rev,lane:f.lane,id:now.id,sec,level:playerReady?player.getVolume?.():null,duration:playerReady?player.getDuration():0,notice})
 }
 function ytLibrary(){
  if(window.YT?.Player)return Promise.resolve();
@@ -2925,7 +3245,7 @@ function applyPlay(force=false){
  if(!playerReady||!latest||latest.view)return;
  const f=latest,id=f.q[0]?.id;if(!id)return;
  const key=[f.lane,f.rev,id].join('/');
- if(f.muted)player.mute();else if(latest.leader&&key!==playingKey)player.unMute();
+ setAudio(f,key!==playingKey||force);
  if(key===playingKey&&!force)return;
  if(!f.play){playingKey=key;player.pauseVideo();statusTV('Paused');return}
  if(!visiblePlayer()){statusTV('Select Play on TV',true);return}
@@ -2950,8 +3270,8 @@ function showFrame(f){
  }
  txt('tvSinger',now.singer+' · '+now.title);
  txt('tvNext',f.q[1]?'Up next   '+f.q[1].singer+'  /  '+f.q[1].title:'Next spot open');
- txt('tvRole',tvNames[f.screen]+(f.muted?' · Muted':' · Audio'));
- if(player){applyPlay();return}
+ txt('tvRole',tvNames[f.screen]+(f.muted||f.quiet?' · Muted':' · Audio'));
+ if(player){if(previous&&(!!previous.quiet!==!!f.quiet||!!previous.muted!==!!f.muted))setAudio(f,true);applyPlay();return}
  const area=$('playerArea');statusTV('Opening YouTube…');
  ytLibrary().then(()=>{
   if(area!==$('playerArea')||player||!paired)return;
@@ -2963,7 +3283,7 @@ function showFrame(f){
       if(e.target!==player||!playerReady||!latest?.play||!latest.q[0])return;
       const now=latest.q[0],id=videoId(player.getVideoUrl());
       if(id!==now.id||playingKey!==[latest.lane,latest.rev,now.id].join('/'))return;
-      if(e.data===1){if(latest.muted)player.mute();touched=true;statusTV('Playing')}
+      if(e.data===1){setAudio(latest);touched=true;statusTV('Playing')}
       if(e.data===3)statusTV('Buffering…');
       if(e.data===2&&touched)statusTV('Paused on TV',true);
       if(e.data===0)finished()
@@ -2982,6 +3302,7 @@ function localPlayer(key){
   const m=e.data;if(!m||!paired)return;
   seenAt=Date.now();
   if(m.type==='show')showFrame(m);
+  if(m.type==='cue'||m.type==='retry')handleDeck(m);
   if(m.type==='ping')send(channel,{type:'pong'});
   if(m.type==='bye')leaveTV();
   if(m.type==='align'&&latest?.muted&&m.id===latest.q[0]?.id&&latest.rev===m.rev&&playerReady&&player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-m.sec)>2.2)player.seekTo(m.sec,true)
@@ -2992,7 +3313,8 @@ function localPlayer(key){
 if(/^#playlists-[a-f0-9]{32}$/.test(location.hash))phoneMusic(location.hash.slice(11));
 else if(/^#guest-[a-f0-9]{32}$/.test(location.hash))guestInit(location.hash.slice(7));
 else if(/^#screen-[a-f0-9]{32}$/.test(location.hash))localPlayer(location.hash.slice(8));
-else if(/^#(host|hq-)/.test(location.hash))hostInit();else if(preferredScreen>=0)startPair();else tvHome();
+else if(/^#(host|hq-)/.test(location.hash))hostInit();else if(preferredScreen>=0||ticket(tvSlot()))startPair();else tvHome();
+window.addEventListener?.('pageshow',e=>{if(e.persisted&&root.classList.contains('tv')&&ticket(tvSlot()))startPair()});
 
 </script>
 </body></html>
