@@ -1770,8 +1770,15 @@ function drop(i,lost=false){
 }
 function broadcast(){clients.forEach((c,i)=>send(c,audioFrame(i)))}
 function commit(){closeModal();draw();sync();broadcast()}
+function localAvailable(i){
+ return !clients[i]&&!ticket(hostSlot(i))&&!pendingPair&&'BroadcastChannel' in window&&location.protocol!=='file:'
+}
+function localOutput(i){
+ return !!clients[i]?.panel||i===currentTV()&&localAvailable(i)
+}
 function checkLead(){
- const t=desk.mode==='split'?desk.active:desk.lead;
+ const t=currentTV();
+ if(localAvailable(t))openLocalScreen(t);
  if(!clients[t]?.open){pairPanel(t);return false}
  return true
 }
@@ -1799,18 +1806,18 @@ function updateMeters(){
    txt('device'+i,r.view?'Live lineup':msg.rev===desk.lanes[r.lane].rev&&msg.notice?msg.notice:r.muted?'Muted video':'Video + audio')
  }
  displayWatchStatus();
- txt('nowState',!l.q.length?'Karaoke':l.blocked?'Unavailable · replace video':!l.q[0].id?'Pick a video':!clients[t]?'Ready to pair':ok&&rep.notice?rep.notice:l.play?'Starting…':'Ready')
+ txt('nowState',!l.q.length?'Karaoke':l.blocked?'Unavailable · replace video':!l.q[0].id?'Pick a video':!clients[t]?(localOutput(t)?'Ready in HQ':'Ready to pair'):ok&&rep.notice?rep.notice:l.play?'Starting…':'Ready')
 }
 function draw(){
  const l=lane(),now=l.q[0],mode=desk.mode,saved=now&&desk.stars.some(s=>s.id===now.id&&s.title===now.title&&s.singer===now.singer);
  const modes=[['stage','Video + lineup'],['mirror','Mirror'],['split','Separate'],['watch','Entertainment']];
  root.innerHTML=hostRail()+'<header>'+brand('HQ')+'<div class="flex hostActions">'+button('fillScreen',document.fullscreenElement?'Window':'Full screen','ghost','expand')+button('sleepHQ','Rest','ghost','moon')+button('add','Add singer','accent','plus')+'</div></header>'+
  '<div class="bar">'+modes.map(([m,label])=>button(m,label,'',null,'aria-pressed="'+(mode===m)+'"')).join('')+
- (mode==='split'?tvNames.map((n,i)=>button('lane'+i,n,'role',null,'aria-pressed="'+(desk.active===i)+'"')).join(''):button('swap',tvNames[desk.lead]+(mode==='watch'?' karaoke':' audio'),'role','swap'))+'</div>'+
+ (mode==='split'?tvNames.map((n,i)=>button('lane'+i,n,'role',null,'aria-pressed="'+(desk.active===i)+'"')).join(''):button('swap',(localOutput(desk.lead)?'HQ':tvNames[desk.lead])+(mode==='watch'?' karaoke':' audio'),'role','swap'))+'</div>'+
  '<div class="deskGrid"><div class="stack"><section class="deck">'+art()+'<div class="spread"><small id="nowState">Karaoke</small>'+
  button('heart',saved?'Saved':'Save','save'+(saved?' on':''),'heart',now?'':'disabled')+'</div><h1>'+escapeText(now?.singer||'Mic check.')+'</h1>'+
  '<p>'+escapeText(now?now.title+(now.artist?' · '+now.artist:''):'Pick a song and add your first singer.')+'</p><input type="range" id="scrub" min="0" max="1" step="1" value="0" disabled aria-label="Seek in song">'+
- '<div class="spread time"><span id="time">0:00</span><span>'+(clients[currentTV()]?.panel?'Here in HQ':tvNames[currentTV()]+' TV')+'</span></div><div class="flex">'+
+ '<div class="spread time"><span id="time">0:00</span><span>'+(localOutput(currentTV())?'Here in HQ':tvNames[currentTV()]+' TV')+'</span></div><div class="flex">'+
  button('prev','','','back','aria-label="Previous song" '+(l.history.length&&l.q.length<600?'':'disabled'))+
  button('play',!now?'Add singer':l.blocked?'Replace video':!now.id?'Pick video':l.play?'Pause':'Play','white grow',!now?'plus':l.play?'pause':'play')+
  button('next','Next','','next',now?'':'disabled')+button('nowEdit','','','more','aria-label="Song options" '+(now?'':'disabled'))+'</div>'+transport()+'</section>'+
@@ -1857,9 +1864,9 @@ function manageTrack(index){
  (index>0&&index<l.q.length-1?button('later','Move down'):'')+(index===0&&item.id?button('again','Restart song'):'')+
  (desk.mode==='split'?button('moveTV','Move to '+tvNames[1-desk.active]+' queue'):'')+
  button('remove','Remove from queue','danger'));
- click('replace',()=>{if(at()>=0)choose(at());else closeModal()});click('now',()=>{const i=at();if(i<0)return closeModal();l.play=!!clients[currentTV()]?.open;move(0)});
+ click('replace',()=>{if(at()>=0)choose(at());else closeModal()});click('now',()=>{const i=at();if(i<0)return closeModal();if(item.id&&!checkLead())return;l.play=!!item.id;move(0)});
  click('sooner',()=>move(1));click('later',()=>move(at()+1));click('remove',()=>move(-1));
- click('again',()=>{if(at()===0){touch(l,!!clients[currentTV()]?.open);commit()}else closeModal()});
+ click('again',()=>{if(at()!==0)return closeModal();if(checkLead()){touch(l,true);commit()}});
  click('moveTV',()=>{const other=desk.lanes[1-desk.active];if(at()>=0&&other.q.length<600){other.q.push(item);move(-1)}else toast('Cannot move this song.')})
 }
 function incoming(i,c,m){
@@ -1876,6 +1883,13 @@ function incoming(i,c,m){
 }
 function pairPanel(i){
  if(clients[i]){
+  if(clients[i].panel){
+   modal('Playing here in HQ','<p>Use this device for playback or switch this queue to the '+tvNames[i]+' TV. Switching pauses this queue while you pair.</p>'+
+    button('showLocal','Show player','accent','play')+button('switchTV','Pair '+tvNames[i]+' TV','ghost','tv')+button('detach','Close player','ghost'));
+   click('showLocal',()=>{closeModal();clients[i]?.panel?.scrollIntoView({block:'nearest'})});
+   click('switchTV',()=>{if(!clients[i]?.panel)return closeModal();drop(i);commit();connectScreen(i)});
+   click('detach',()=>{if(clients[i]?.panel)drop(i);commit()});return
+  }
   modal(tvNames[i]+' TV','<p>Paired · '+escapeText($('device'+i)?.textContent)+'</p>'+button('again','Refresh screen')+button('detach','Disconnect TV','danger'));
   click('again',()=>{const l=desk.lanes[role(desk,i).lane];l.rev++;commit();clients[i]?.panel?.scrollIntoView({block:'nearest'})});click('detach',()=>{drop(i);commit()});return
  }
@@ -1883,6 +1897,7 @@ function pairPanel(i){
 }
 
 function openLocalScreen(i){
+ if(clients[i])return;
  if(!('BroadcastChannel' in window)||location.protocol==='file:')return toast('Use the hosted app for playback on this device.');
  const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
  const link=new BroadcastChannel('ftv-'+key);
@@ -1911,7 +1926,7 @@ function ytAccount(tv=false,back){
  if(tv)return playCheck(back);
  const n=imports.length,online=ownerYT.live(),room=currentTV();
  const onDevice=!!clients[room]?.panel;
- const available=!clients[room]&&!ticket(hostSlot(room))&&!pendingPair&&'BroadcastChannel' in window;
+ const available=localAvailable(room);
  modal('YouTube in HQ','<div class="ytHead"><small>Host account</small><h3>'+(online?'Connected to HQ':'Your YouTube account')+'</h3>'+
  '<p id="ownerBadge" role="status">'+(online?'Search, playlists and guest requests are ready. Your guests can join without signing in.':'Use your Premium account for search, playlists and guest requests. Only the host connects. HQ asks for read-only access.')+'</p>'+
  button('ownerConnect',online?'My YouTube playlists':ownerYT.connectLabel(),'accent','play')+
@@ -1920,9 +1935,9 @@ function ytAccount(tv=false,back){
  (n?button('forgetMusic','Clear imported playlists','ghost danger'):'')+'</div>'+
  '<div class="spread"><h3>Guest requests</h3><span class="mint">'+(searchReady()?'Search ready':'Song titles & picks')+'</span></div>'+
  '<div class="flex wrap">'+button('inviteYT','Guests','accent grow','crowd')+(searchReady()?button('goSearch','Find a song','ghost grow','music'):'')+'</div>'+
- '<div class="spread wrap"><h3>Playback</h3><span class="mint">'+(onDevice?'Here in HQ':clients[room]?.open?tvNames[room]+' TV':'No player selected')+'</span></div>'+
+ '<div class="spread wrap"><h3>Playback</h3><span class="mint">'+(onDevice?'Here in HQ':available?'Here in HQ by default':clients[room]?.open?tvNames[room]+' TV':'Waiting for TV')+'</span></div>'+
  '<p class="sub">YouTube checks Premium in the player. Playing here keeps the queue in this browser. A TV running its own player uses its own YouTube session.</p>'+
- '<div class="flex wrap">'+(available?button('sameScreen','Play here in HQ','grow','play'):'')+button('checkYT','Why am I seeing ads?','ghost grow')+'</div>'+
+ '<div class="flex wrap">'+(available?button('sameScreen','Show player','grow','play'):'')+button('checkYT','Why am I seeing ads?','ghost grow')+'</div>'+
  '<details><summary>More options & privacy</summary>'+
  button('phoneLink','Import a playlist from a phone','ghost full','phone')+
  '<p class="sub">Optional backup for public searches if your Google session expires.</p>'+
@@ -1931,7 +1946,7 @@ function ytAccount(tv=false,back){
  const ret=()=>ytAccount(false,back);
  ownerYT.bind(ret);click('inviteYT',requestPanel);
  if(available)click('sameScreen',()=>{
-  if(currentTV()!==room||clients[room]||ticket(hostSlot(room))||pendingPair)return ret();
+  if(currentTV()!==room||!localAvailable(room))return ret();
   openLocalScreen(room)
  });
  click('disconnectYT',()=>{ownerYT.end();ret();toast('YouTube disconnected. Queued and saved songs are unchanged.')});
@@ -3649,7 +3664,7 @@ function bindTransport(){
 function meterDeck(t,l,ok,rep){
  const s=$('scrub');if(!s)return;
  const available=!!clients[t]?.open,canSeek=available&&ok&&Number.isFinite(rep.duration)&&rep.duration>0&&rep.duration<86400;
- const mix=roomMix[t],level=volumeOf(t),issue=!!(ok&&l.play&&['Select Play on TV','Paused on TV'].includes(rep.notice));
+ const mix=roomMix[t],level=volumeOf(t),issue=!!(ok&&l.play&&['Select Play on TV','Paused on TV','Tap Play in HQ','Paused in HQ'].includes(rep.notice));
  if(!s.dragging){
   s.max=canSeek?Math.floor(rep.duration):1;s.value=canSeek?Math.floor(l.sec):0;
   s.style.setProperty?.('--done',(canSeek?Math.min(100,l.sec/rep.duration*100):0)+'%')
@@ -3660,7 +3675,8 @@ function meterDeck(t,l,ok,rep){
  $('lessVol').disabled=!available||level===null||level<=0;
  $('moreVol').disabled=!available||level===null||level>=100;
  txt('level',available&&level!==null?level+'%':'—');
- $('retrySong').hidden=!issue;$('startHint').hidden=!issue
+ $('retrySong').hidden=!issue;$('startHint').hidden=!issue;
+ if(issue)txt('startHint',clients[t]?.panel?'Tap Play directly in the HQ video player.':'Some TVs require a first Play on the TV.')
 }
 
 let lastSecond=-1,finishedKey="",tvPeer=null,channel=null,paired=false,allowed=false,pairTimer=null,seenAt=0,latest=null,player=null,playingKey='',playerReady=false,touched=false,playerLabel='',timerId,screenGen=0,ytLoad;
@@ -3775,9 +3791,10 @@ function killPlayer(){
  playerReady=false;touched=false;playingKey='';playerLabel='';
  const old=player;player=null;if(old)try{old.destroy()}catch{}
 }
+const insideHQ=()=>location.hash.startsWith('#screen-');
 function listBoard(f){
  killPlayer();root.className='tv';const q=f.q,now=q[0];
- root.innerHTML='<header>'+brand()+'<span class="label mint">'+tvNames[f.screen]+' TV &nbsp; · &nbsp; Connected</span></header>'+
+ root.innerHTML='<header>'+brand()+'<span class="label mint">'+(insideHQ()?'Here in HQ':tvNames[f.screen]+' TV &nbsp; · &nbsp; Connected')+'</span></header>'+
  '<section class="board"><div class="welcome">'+art()+'<div class="copy"><div class="label">'+(now?f.play?'On the mic':'Up first':'Karaoke night')+'</div>'+
  '<h1>'+escapeText(now?.singer||'Mic check.')+'</h1><p>'+escapeText(now?now.title+(now.artist?' · '+now.artist:''):'The stage is open. Add a singer in HQ.')+'</p></div></div>'+
  '<div class="bill"><h2>Up next</h2>'+(q.length>1?q.slice(1,5).map((s,j)=>'<div class="line"><span class="num">'+two(j+1)+'</span><div class="grow"><b class="single" style="display:block">'+escapeText(s.singer)+'</b><span class="sub single">'+escapeText(s.title)+'</span></div></div>').join(''):'<p>Who’s singing next?</p>')+
@@ -3820,6 +3837,8 @@ function ytLibrary(){
  return ytLoad
 }
 function statusTV(msg,resume=false){
+ if(insideHQ()&&msg==='Select Play on TV')msg='Tap Play in HQ';
+ if(insideHQ()&&msg==='Paused on TV')msg='Paused in HQ';
  playerLabel=msg;txt('tvStatus',msg);
  if($('startTV')){$('startTV').hidden=!resume;if(resume)focusTV('startTV')}
  report()
@@ -3860,7 +3879,7 @@ function showFrame(f){
  }
  txt('tvSinger',now.singer+' · '+now.title);
  txt('tvNext',f.q[1]?'Up next   '+f.q[1].singer+'  /  '+f.q[1].title:'Next spot open');
- txt('tvRole',tvNames[f.screen]+(f.muted||f.quiet?' · Muted':' · Audio'));
+ txt('tvRole',(insideHQ()?'HQ':tvNames[f.screen])+(f.muted||f.quiet?' · Muted':' · Audio'));
  if(player){if(previous&&(!!previous.quiet!==!!f.quiet||!!previous.muted!==!!f.muted))setAudio(f,true);applyPlay();return}
  const area=$('playerArea');statusTV('Opening YouTube…');
  ytLibrary().then(()=>{
