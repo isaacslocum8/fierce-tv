@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100e19"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>FIERCE TV • Karaoke</title>
+<style>*{box-sizing:border-box} [hidden]{display:none!important}
+:root{background:#0e0c16;color:#fff;font:17px/1.4 "Segoe UI",system-ui,sans-serif;color-scheme:dark;--violet:#d5b3ff;--muted:#c5bed5;--soft:#231f32;--mint:#70f5c4;--line:#ffffff1a;--pink:#ff9fcb}
+body,h1,h2,h3,p{margin:0}body{min-height:100vh;background:radial-gradient(ellipse at 0 0,#231833,transparent 50vw)}
+button,input,a{font:inherit;font-weight:650;border:0;border-radius:15px;background:#322d44;color:inherit;min-height:54px;padding:.8em 1.13em;touch-action:manipulation}
+button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.52em;text-align:center;text-decoration:none;line-height:1.24}
+button:focus-visible,input:focus,a:focus-visible,.tv button:focus{outline:3px solid white;outline-offset:4px}
+button:disabled{opacity:.4;cursor:default}button:active{filter:brightness(1.22)}@media(hover:hover){button:enabled:hover,a:hover{filter:brightness(1.22)}}
+button svg,a svg{width:1.34em;height:1.34em;flex:none}
+input{font-weight:500;background:#120f1d;border:1px solid #514861;min-width:0;width:100%}input::placeholder{color:#aca4bc}
+.accent,button[aria-pressed=true]{background:var(--violet);color:#251039}.white{background:#fff;color:#291347}.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}.danger{color:#ff94ac}
+.flex,.spread,header,.branding,.track,.line,.bar,.foot{display:flex;gap:12px;align-items:center}
+.spread,header,.foot{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.full{width:100%}.stack{display:grid;gap:14px}
+small,.label{font-size:.82rem;letter-spacing:.12em;font-weight:800;color:var(--muted);text-transform:uppercase}
+.branding{font-size:clamp(26px,2.8vw,46px);font-weight:1000;font-style:italic;letter-spacing:-.06em;gap:.23em;font-family:Arial,sans-serif;line-height:1.1}
+.branding em{color:var(--violet)}.brandIcon{width:1.17em;height:1.1em;margin-right:.12em}
+h1,h2,h3{font-weight:780;line-height:1.07;letter-spacing:-.045em;overflow-wrap:anywhere}h1{font-size:clamp(42px,5.2vw,86px)}h2{font-size:clamp(25px,2.5vw,38px)}h3{font-size:1.28rem}
+p,.sub{color:var(--muted);overflow-wrap:anywhere}.sub{font-size:.94rem;font-weight:450;line-height:1.4}strong{overflow-wrap:anywhere}.mint{color:var(--mint)}.warn{color:#ffce87}.pink{color:var(--pink)}
+.tv{min-height:100vh;padding:4vh 5vw;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(ellipse at 75% 70%,#50238357,transparent 60%);gap:2.3vh}
+.tv header{min-height:7vh}.tv .foot{font-size:clamp(16px,1.4vw,32px);color:var(--muted)}.tv button{font-size:clamp(17px,1.52vw,31px);padding:.8em 1.2em}
+.welcome{display:flex;align-items:center;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(116deg,#251348 8%,#6a1bc7 67%,#e548a9);border-radius:2.3vw;padding:5.4vw;flex:1;min-height:59vh;border:1px solid #ecbaff47}
+.welcome .copy{width:63%;z-index:2}.welcome p{font-size:clamp(17px,1.7vw,35px);line-height:1.35;color:#f2e4ff;max-width:30em;margin:2.5vh 0 4vh}.welcome .label{color:#ffd3ef;font-size:clamp(14px,1.22vw,30px);margin-bottom:2vh}.welcome h1{font:italic 1000 clamp(54px,7.1vw,164px)/.95 Arial,sans-serif;letter-spacing:-.072em}
+.welcome .digits{letter-spacing:.035em;white-space:nowrap;font:850 clamp(37px,6.9vw,160px)/1.1 'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.art{position:absolute;right:0;top:0;width:48%;height:100%;pointer-events:none;z-index:0}
+.tv.playing{height:100vh;padding:1.4vh 2vw;gap:1vh;background:#0d0b15;overflow:hidden}.tv.playing header{min-height:0;height:8vh}.playing .foot{min-height:6vh;flex-shrink:0}
+#playerArea{margin:auto;flex:1;min-height:200px;width:100%;position:relative;display:grid;place-items:center;background:black;border-radius:14px;overflow:hidden}
+#yt{position:absolute;width:100%;height:100%;inset:0;border:0}.single{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.playing #tvSinger{font-size:clamp(20px,2vw,46px);font-weight:700}.playing button{padding:.45em .8em;min-height:44px}
+.tv .board{display:grid;grid-template-columns:1.15fr 1fr;gap:3vw;flex:1;align-items:stretch}.board .welcome{padding:3.2vw;min-height:0}.board .copy{width:100%}.board .art{opacity:.26;width:90%}.board h1{font-size:clamp(38px,5vw,120px)}
+.bill{display:flex;flex-direction:column;justify-content:center;gap:2vh}.bill .line{font-size:clamp(23px,2.2vw,50px);margin:0;line-height:1.08;padding:1.5vh 0}.bill .sub{font-size:.74em}
+.desk{max-width:1500px;margin:auto;padding:clamp(16px,3vw,44px);padding-top:clamp(15px,3.4vh,32px)}
+.desk header{margin-bottom:22px}.bar{background:#1b1827;border:1px solid var(--line);border-radius:21px;padding:7px;gap:5px;margin:14px 0 20px}
+.bar button{background:transparent;flex:1;white-space:nowrap}.bar button[aria-pressed=true]{background:#403057;color:#f3e3ff}
+.bar .role{flex:0 1 auto;background:#322a46}.bar .active{background:#635082}
+.deskGrid{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:18px;align-items:start}
+.deck,.card{background:#1c1929;border-radius:26px;border:1px solid var(--line);padding:clamp(18px,2vw,32px);min-width:0}
+.deck{background:linear-gradient(122deg,#411777,#8a23c6 73%,#d83e98);position:relative;overflow:hidden;isolation:isolate}.deck .art{opacity:.6;width:50%;right:-7%;top:-14%;height:103%;z-index:-1}
+.deck h1{font:italic 1000 clamp(44px,4.7vw,83px)/.97 Arial,sans-serif;letter-spacing:-.058em;max-width:80%;margin:22px 0 12px}
+.deck small,.deck p{color:#f7eaff}.deck p{max-width:84%;font-size:1.1rem;min-height:1.5em}
+.deck .barline{height:6px;margin-top:30px;background:#ffffff40;border-radius:5px;overflow:hidden}.barline i{background:#fff;display:block;width:0;height:100%}.time{font-variant-numeric:tabular-nums;font-size:.92em;margin:7px 0 17px;color:#f2e3ff}
+.deck .flex{gap:8px}.deck button{background:#210e3da6;padding:.83em 1em}.deck .white{background:white;color:#330f59}.deck .save{background:#ffffff23;min-height:48px;padding:.6em .85em}.deck .save.on{color:#ffd47e}
+.card .spread h2{font-size:1.65rem}.count,.num{font-size:1rem;color:var(--violet);font-weight:720;min-width:2em}
+.count{background:#36284b;border-radius:12px;text-align:center;padding:.25em .55em}.num{font-variant-numeric:tabular-nums}
+.line{border-bottom:1px solid var(--line);padding:15px 0;gap:9px;line-height:1.27;min-width:0}.line:last-child{border-bottom:none}
+.line .sub,.track .sub{display:block;margin-top:4px}.line button{padding:.76em;min-width:52px}.line button+button{margin-left:0}
+.dev{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dev button{font-size:1rem;text-align:left;justify-content:flex-start;background:#201c2d;border:1px solid var(--line);padding:17px}.dev button svg{width:1.8em;height:1.8em;color:#c9a4f7}
+.dev .sub{display:block;margin-top:5px;font-size:.88rem}.dev .lit{border-color:#77f1bb80}.dev .lit svg{color:var(--mint)}
+.desk .foot{margin:16px 0;flex-wrap:wrap}.blank{text-align:center;padding:38px 10px}.blank svg{color:#bea0ea;width:42px;height:42px;margin-bottom:8px}.blank h3{margin-bottom:7px}
+#cover{position:fixed;inset:0;z-index:10;background:#070511c7;display:flex;justify-content:center;align-items:center;padding:12px}
+#modal{border-radius:26px;background:#211d2d;border:1px solid #54465f;box-shadow:0 22px 80px #0008;padding:clamp(16px,2.3vw,32px);width:min(780px,100%);max-height:96vh;max-height:96dvh;overflow:auto;display:grid;gap:15px}
+#modal .top{align-items:center}#modal .top button{min-height:48px;padding:9px 12px}.track{text-align:left;justify-content:flex-start;width:100%;background:transparent;border-top:1px solid var(--line);border-radius:0;padding:13px 8px;font-size:1.04em}.track:enabled:hover{background:#30273f}
+.track .badge{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:#3a3050;color:var(--violet)}.track b{display:block;overflow-wrap:anywhere}
+#results{overflow:auto;max-height:39vh;min-height:80px}.tabs{display:flex;gap:8px;overflow:auto}.tabs button{white-space:nowrap;font-size:.91em;padding:10px 15px;min-height:48px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:auto;width:min(420px,100%)}.pad button{font-size:1.34em;padding:11px}
+.pin{font-size:2em;font-weight:750;letter-spacing:.15em;text-align:center;color:var(--violet);font-variant-numeric:tabular-nums}
+.kb{display:grid;gap:6px}.kb div{display:flex;gap:5px}.kb button{flex:1;padding:5px;min-height:47px;min-width:0;border-radius:10px}.kb button.long{flex:2}
+#toast{position:fixed;z-index:20;left:50%;bottom:22px;transform:translateX(-50%);padding:15px 26px;border-radius:16px;max-width:95vw;width:max-content;font-weight:700;background:#f8edff;color:#29123d;box-shadow:0 6px 36px #0006}
+@media(max-width:930px){.deskGrid{grid-template-columns:1fr}.bar{flex-wrap:wrap}.bar button{font-size:.92rem;padding:.64em}.desk header{flex-wrap:wrap}.desk header button{font-size:.9em;padding:.7em}.desk .foot{gap:8px}.dev button{padding:14px}.desk .deck h1{font-size:clamp(44px,8vw,76px)}}
+@media(max-width:630px){:root{font-size:16px}.welcome{border-radius:22px;min-height:55vh}.welcome .copy{width:100%}.welcome p{max-width:85%}.welcome .art{opacity:.37;right:-14%;width:76%}.tv .board{grid-template-columns:1fr}.board .welcome{min-height:35vh;padding:6vw}.tv header,.tv .foot,.deck .flex,.desk .foot,.desk header .flex{flex-wrap:wrap}.tv.playing header,.playing .foot{height:auto;flex-wrap:nowrap}.playing .branding{display:none}.deskGrid{gap:14px}.desk .card{padding:16px}.dev button{padding:12px;gap:8px}.dev button svg{width:1.45em}.line .num{min-width:1.6em}.deck .flex button{padding:.77em}.bar button{white-space:normal}.bar .role{width:100%;flex:auto}.flex{gap:8px}.line{gap:6px}.line button{min-width:46px}.tv button{font-size:16px}.kb button{font-size:.92em}.desk .foot .sub{width:100%}}
+@media(max-height:680px){.tv{gap:10px}.tv .welcome{min-height:0;padding:3.5vw}.tv p{margin:2vh 0}.desk{padding-block:12px}.desk header{margin-bottom:8px}.bar{margin:10px 0}.kb button{min-height:43px}.stack,#modal{gap:10px}}
+
+</style></head>
+<body>
+<main id="screen"></main>
+<div id="cover" hidden><section id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"></section></div>
+<div id="toast" role="status" hidden></div>
+<script>'use strict';
+const tvNames=['Inside','Outside'];
+const ID=/^[\w-]{11}$/;
+function videoId(value){
+ const text=String(value||'').trim();
+ if(ID.test(text))return text;
+ try{
+   const u=new URL(/^https?:\/\//i.test(text)?text:'https://'+text);
+   const host=u.hostname.toLowerCase().replace(/^(www\.|music\.|m\.)/,'');
+   if(u.protocol!=='https:'&&u.protocol!=='http:')return '';
+   const p=u.pathname.split('/');let s='';
+   if(host==='youtu.be')s=p[1];
+   else if(host==='youtube.com'||host==='youtube-nocookie.com')
+     s=p[1]==='watch'?u.searchParams.get('v'):['live','shorts','embed'].includes(p[1])?p[2]:'';
+   return ID.test(s||'')?s:'';
+ }catch{return ''}
+}
+function normal(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function matchTitle(q){const n=normal(q);return n&&catalog.find(t=>[t.title,t.title+' '+t.artist,t.artist+' '+t.title].map(normal).includes(n))}
+function decodePair(pair){
+ const [singer,name]=pair, m=name.match(/^(.*?) \[yt:([\w-]{11})\]$/);
+ const raw=m?m[1]:name;
+ const matched=matchTitle(raw);
+ const id=m?m[2]:videoId(raw)||matched?.id||'';
+ const song=catalog.find(t=>t.id===id);
+ return {singer,id,title:song?.title||(videoId(raw)?'YouTube karaoke':raw),artist:song?.artist||''};
+}
+function encodePair(song){
+ const txt=song.title+(song.artist?' · '+song.artist:'');
+ return [song.singer.slice(0,28),song.id?txt.slice(0,73)+' [yt:'+song.id+']':txt.slice(0,90)];
+}
+const blank=()=>({q:[],play:false,sec:0,rev:0,auto:true,history:[]});
+function cleanTrack(t){
+ return !!t&&typeof t.title==='string'&&t.title.length>0&&t.title.length<=90&&typeof t.singer==='string'&&t.singer.length<=28&&
+   typeof t.artist==='string'&&t.artist.length<=90&&typeof t.id==='string'&&(t.id===''||ID.test(t.id))
+}
+function createDesk(){
+ return {mode:'stage',lead:0,active:0,lanes:[blank(),blank()],stars:[],recent:[]}
+}
+function touch(lane,play=lane.play,sec=0){
+ lane.rev++;lane.play=!!(play&&lane.q[0]?.id);lane.sec=sec
+}
+function advance(lane,ended=false){
+ if(!lane.q.length)return;
+ const run=lane.play&&(!ended||lane.auto);
+ lane.history.unshift(lane.q.shift());lane.history.length=Math.min(16,lane.history.length);
+ touch(lane,run)
+}
+function role(d,t){
+ const lane=d.mode==='split'?t:0;
+ const view=d.mode==='stage'&&t!==d.lead;
+ return {lane,view,muted:d.mode==='mirror'&&t!==d.lead,leader:d.mode==='split'||t===d.lead}
+}
+function frame(d,t){
+ const r=role(d,t),l=d.lanes[r.lane];
+ return {type:'show',...r,rev:l.rev,play:!r.view&&l.play,sec:l.sec,auto:l.auto,q:l.q.slice(0,6),total:l.q.length,screen:t}
+}
+function changeMode(d,mode,lead){
+ if(!['stage','mirror','split'].includes(mode)||![0,1].includes(lead))return;
+ if(d.mode==='split'&&mode!=='split')d.lanes[1].play=false;
+ d.mode=mode;d.lead=lead;d.active=mode==='split'?lead:0;
+ for(const l of d.lanes)l.rev++
+}
+function receiveStatus(d,t,msg){
+ const r=role(d,t),l=d.lanes[r.lane],current=l.q[0];
+ if(!current||r.view||!r.leader||msg.rev!==l.rev||msg.id!==current.id||msg.lane!==r.lane)return false;
+ if(msg.type==='ended'&&l.play){advance(l,true);return true}
+ if(msg.type==='error'){touch(l,false,l.sec);return true}
+ if(msg.type==='tick'&&Number.isFinite(msg.sec)&&msg.sec>=0&&msg.sec<86400)l.sec=msg.sec;
+ return false
+}
+function restoreDesk(obj){
+ const d=createDesk();
+ if(!obj||!Array.isArray(obj.lanes)||obj.lanes.length!==2)return d;
+ const clean=lst=>Array.isArray(lst)?lst.filter(cleanTrack).slice(0,600):[];
+ changeMode(d,obj.mode,obj.lead);
+ d.lanes.forEach((l,i)=>{l.q=clean(obj.lanes[i]?.q);l.auto=obj.lanes[i]?.auto!==false});
+ d.stars=clean(obj.stars);
+ if(Array.isArray(obj.recent))d.recent=obj.recent.filter(v=>typeof v==='string'&&v.length<=28).slice(0,8);
+ return d
+}
+function fromHQ(d,s){
+ d.lanes[0].q=s.q.map(decodePair);touch(d.lanes[0],false);
+ d.stars=s.stars.map(decodePair);d.recent=s.recent.slice();
+ changeMode(d,s.zone===2?'mirror':'stage',s.zone===1?1:0)
+}
+function toHQ(d){return {q:d.lanes[0].q.map(encodePair),stars:d.stars.map(encodePair),recent:d.recent,zone:d.mode==='mirror'?2:d.lead}}
+
+
+const catalog = [
+  ["Man! I Feel Like a Woman!","Shania Twain","Country","aLcdLXLajJE"],
+  ["Tennessee Whiskey","Chris Stapleton","Country","DVxVXBpi7vc"],
+  ["Mr. Brightside","The Killers","Rock","c1X3Lg7RVkk"],
+  ["I Wanna Dance With Somebody","Whitney Houston","Pop","st-yPBxRVPM"],
+  ["Don't Stop Believin’","Journey","Rock","c8wn2fMYvns"],
+  ["Before He Cheats","Carrie Underwood","Country","AqYrOoZpsjg"],
+  ["Rolling in the Deep","Adele","Pop","LOd3u6FtkAk"],
+  ["Dancing Queen","ABBA","Pop","WHayJZ3eMcE"],
+  ["Flowers","Miley Cyrus","Pop","fO4wsNsXtDg"],
+  ["Shallow","Lady Gaga & Bradley Cooper","Duets","_nHT_k9Rswc"],
+  ["Friends in Low Places","Garth Brooks","Country","07ROtJNfq28"],
+  ["Last Night","Morgan Wallen","Country","u-AR6JBjj3M"],
+  ["Something in the Orange","Zach Bryan","Country","zSnv3nZBcoc"],
+  ["Wagon Wheel","Darius Rucker","Country","fZLhpn1K9eE"],
+  ["Take Me Home, Country Roads","John Denver","Country","7aNW9hRKYA8"],
+  ["I Had Some Help","Post Malone & Morgan Wallen","Duets","-itB1uWxxCg"],
+  ["Sweet Caroline","Neil Diamond","Rock","srLoAl1mhFw"],
+  ["Livin’ on a Prayer","Bon Jovi","Rock","Ep6G3P2v5ZA"],
+  ["Bohemian Rhapsody","Queen","Rock","9Lxm0iSnKNc"],
+  ["Love Story","Taylor Swift","Pop","H-Pxx5eoyB8"],
+  ["Espresso","Sabrina Carpenter","Pop","dJa-R_Pdyo0"],
+  ["Uptown Funk","Bruno Mars","Pop","29Yqx8YwLCM"],
+  ["Valerie","Mark Ronson & Amy Winehouse","Pop","yH2mILMKC-0"],
+  ["No Scrubs","TLC","Pop","CUFIRtDz-Oo"],
+  ["All Star","Smash Mouth","Rock","ABOYo7ioQJo"],
+  ["I Want It That Way","Backstreet Boys","Pop","NxilU56kPu0"],
+  ["Unwritten","Natasha Bedingfield","Pop","ouyWpUyaY5k"],
+  ["Pink Pony Club","Chappell Roan","Pop","d4L7iymCVHk"],
+  ["Party in the U.S.A.","Miley Cyrus","Pop","kfa-26JfdDA"],
+  ["A Bar Song (Tipsy)","Shaboozey","Country","_BL462UlwEQ"],
+  ["Jolene","Dolly Parton","Country","r9lVYyhkqUU"],
+  ["Die With a Smile","Lady Gaga & Bruno Mars","Duets","cFUY41d7KSI"],
+  ["Hurricane","Luke Combs","Country","wx-I7eLQeyg"]
+].map(([title,artist,genre,id])=>({title,artist,genre,id}));
+
+
+const $=id=>document.getElementById(id);
+const root=$('screen');
+const escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const txt=(id,v)=>{if($(id))$(id).textContent=v};
+const icons={play:'M7 4l13 8-13 8z',pause:'M8 5v14M16 5v14',next:'M5 5l11 7-11 7zM19 5v14',back:'M20 5L9 12l11 7zM5 5v14',plus:'M5 12h14M12 5v14',tv:'M3 4h18v13H3zM8 21h8M12 17v4',close:'M6 6l12 12M18 6 6 18',music:'M9 17V5l12-2v12M9 17a3 3 0 1 1-3-3h3M21 15a3 3 0 1 1-3-3h3',expand:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',swap:'M4 7h16l-4-4M20 17H4l4 4',heart:'M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5z',more:'M4 12h.5M12 12h.5M20 12h.5',mic:'M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6',list:'M8 6h13M8 12h13M8 18h13M3 6h.3M3 12h.3M3 18h.3'};
+function ico(name){return name?'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(name==='more'?4:2)+'"><path d="'+icons[name]+'"/></svg>':''}
+const brand=(name='TV')=>'<div class="branding"><svg class="brandIcon" viewBox="0 0 45 38" aria-hidden="true"><path stroke="#d9b7ff" stroke-linecap="round" stroke-width="5" d="M4 17v6M13 9v20M22 3v32M31 12v14M40 16v6"/></svg>FIERCE <em>'+name+'</em></div>';
+function art(){return '<svg class="art" viewBox="0 0 550 530" aria-hidden="true"><defs><linearGradient id="chrome"><stop stop-color="#491583"/><stop offset=".15" stop-color="#c597ff"/><stop offset=".32" stop-color="white"/><stop offset=".5" stop-color="#ff93da"/><stop offset=".75" stop-color="#652a99"/><stop offset="1" stop-color="#f697e9"/></linearGradient><linearGradient id="top" x1="0" x2=".7" y2="1"><stop stop-color="#fff4ff"/><stop offset=".4" stop-color="#eda2ff"/><stop offset="1" stop-color="#7a3aac"/></linearGradient><pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.7" fill="#3b105e"/></pattern></defs><g fill="none" stroke="#ffdaff" opacity=".19">'+Array.from({length:19},(_,i)=>'<circle cx="255" cy="195" r="'+(126+i*15)+'"/>').join('')+'</g><g transform="rotate(25 240 246)"><path d="M246 460q30 115 205 85" stroke="#200d45" fill="none" stroke-width="14"/><path fill="url(#chrome)" d="M211 278h70l-12 180q-23 15-46 0z"/><path d="M143 174v33a103 103 0 0 0 206 0v-33" fill="none" stroke="#4d166d" stroke-width="30"/><path d="M143 174v33a103 103 0 0 0 206 0v-33" fill="none" stroke="url(#chrome)" stroke-width="24"/><rect x="158" y="45" width="176" height="234" rx="83" fill="url(#chrome)" stroke="#ffc6ff" stroke-width="3"/><rect x="170" y="57" width="152" height="206" rx="71" fill="url(#top)"/><rect x="170" y="57" width="152" height="206" rx="71" fill="url(#mesh)"/><path stroke="#321345" stroke-width="12" stroke-linecap="round" d="M193 104h106M184 128h124M182 152h128M182 176h128M184 200h124M192 224h108"/><rect x="233" y="51" width="26" height="218" rx="12" fill="url(#chrome)"/><rect x="235" y="342" width="22" height="57" rx="10" fill="#280e49"/><circle cx="246" cy="356" r="6" fill="#60efda"/></g><path fill="#fff" d="M102 72l6 28 27 7-27 6-6 28-7-28-28-6 28-7zM414 278l5 20 19 5-19 5-5 20-5-20-20-5 20-5zM386 58l3 12 12 3-12 3-3 12-3-12-12-3 12-3z"/></svg>'}
+function button(id,label,cls='',icon='',other=''){return '<button type="button" id="'+id+'" class="'+cls+'" '+other+'>'+ico(icon)+escapeText(label)+'</button>'}
+function click(id,fn){if($(id))$(id).onclick=fn}
+function toast(message){txt('toast',message);$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,5000)}
+let backFn=null;
+function closeModal(){backFn=null;$('cover').hidden=true;$('modal').replaceChildren();root.inert=false}
+function modal(title,html,back){
+ backFn=back||closeModal;
+ $('cover').hidden=false;root.inert=true;
+ $('modal').innerHTML='<div class="top spread"><h2 id="mtitle">'+escapeText(title)+'</h2>'+button('exitModal',back?'Back':'Close','ghost',back?null:'close')+'</div>'+html;
+ $('modal').scrollTop=0;click('exitModal',backFn)
+}
+function ask(title,detail,label,yes){modal(title,'<p>'+escapeText(detail)+'</p>'+button('yes',label,'accent'));click('yes',()=>{closeModal();yes()})}
+function two(n){return String(n).padStart(2,'0')}
+function timeText(s){return Number.isFinite(s)?Math.floor(s/60)+':'+two(Math.floor(s%60)):'–:––'}
+function codeDigits(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(a[0]%(10**n)).padStart(n,'0')}
+function send(c,data){if(!c?.open)return false;try{c.send(data);return true}catch{return false}}
+let peerLoad;
+function peerLibrary(){
+ if(window.Peer)return Promise.resolve();
+ if(!peerLoad)peerLoad=new Promise((ok,fail)=>{
+  const tag=document.createElement('script');
+  tag.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+  tag.onload=()=>window.Peer?ok():fail();tag.onerror=fail;document.head.append(tag);
+  setTimeout(()=>{if(!window.Peer)fail()},14000)
+ }).catch(()=>{peerLoad=null;throw Error('The pairing service could not load. Check Wi-Fi and try again.')});
+ return peerLoad
+}
+function peerName(code){return 'fierce-tv-v1-'+code}
+function goFull(){const f=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else if(f.requestFullscreen)f.requestFullscreen().catch(()=>toast('Try full screen in the browser menu.'));else toast('Use the browser menu for full screen.')}catch{}}
+async function awake(){try{await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&backFn){e.preventDefault();backFn();return}
+ if(!root.classList.contains('tv')||!e.key.startsWith('Arrow'))return;
+ const items=[...document.querySelectorAll(($('cover').hidden?'#screen':'#modal')+' button')].filter(b=>!b.disabled&&b.offsetWidth);
+ if(!items.length)return;
+ const n=items.indexOf(document.activeElement),inc=['ArrowDown','ArrowRight'].includes(e.key)?1:-1;
+ items[(n+inc+items.length)%items.length].focus();e.preventDefault()
+});
+
+
+const TVLINK='https://isaacslocum8.github.io/fierce-tv/';
+const HQORIGIN='http://127.0.0.1:18796';
+const deskKey='fierce.mic.210';
+let desk=createDesk(),bridge=null,hostPeer=null,pendingPair=null,modalTick=null;
+const clients=[null,null],reports=[{},{}];
+const lane=()=>desk.lanes[desk.active];
+function hostInit(){
+ root.className='desk';
+ try{desk=restoreDesk(JSON.parse(localStorage.getItem(deskKey)))}catch{}
+ const nonce=location.hash.match(/^#hq-([a-f0-9]{32})$/)?.[1];
+ if(nonce&&window.opener){
+   root.innerHTML=brand('HQ')+'<p>Opening your lineup…</p>';
+   window.addEventListener('message',e=>{
+    if(e.origin!==HQORIGIN||e.source!==window.opener||!e.ports[0]||e.data?.nonce!==nonce||bridge)return;
+    bridge=e.ports[0];
+    bridge.onmessage=ev=>{
+      if(ev.data?.type==='stored'){txt('storageLabel','Saved to HQ');return}
+      if(ev.data?.type==='error'){toast('HQ could not save. Keep this page open.');txt('storageLabel','Browser copy only');return}
+      if(ev.data?.type==='focus')window.focus();
+    };
+    fromHQ(desk,e.data.state);saveLocal();draw();history.replaceState(null,'',location.pathname+'#host');
+   });
+   window.opener.postMessage({type:'fierce-ready',nonce},HQORIGIN);
+   setTimeout(()=>{if(!bridge){draw();toast('Could not connect to the USB dashboard. Using browser storage.')}},4500);
+ }else draw();
+ setInterval(()=>{
+   clients.forEach((c,i)=>{
+     if(!c)return;
+     if(c.popup?.closed){drop(i);draw();return}
+     if(Date.now()-c.seen>22000){drop(i);draw();return}
+     send(c,{type:'ping'})
+   });
+   updateMeters()
+ },3500);
+ awake()
+}
+function saveLocal(){
+ try{localStorage.setItem(deskKey,JSON.stringify(desk))}catch{toast('Browser storage unavailable. Keep this page open.')}
+}
+function sync(){
+ saveLocal();
+ if(bridge){txt('storageLabel','Saving to HQ…');bridge.postMessage({type:'queue',data:toHQ(desk)})}
+}
+function hostExit(){
+ sync();
+ if(bridge){bridge.postMessage({type:'exit'});setTimeout(()=>window.close(),400)}
+ else location.href=location.pathname
+}
+function drop(i){
+ const c=clients[i];clients[i]=null;reports[i]={};
+ if(c){send(c,{type:'bye'});c.close()}
+ const r=role(desk,i);if(r.leader&&desk.lanes[r.lane].play){const l=desk.lanes[r.lane];touch(l,false,l.sec);broadcast()}
+}
+function broadcast(){clients.forEach((c,i)=>send(c,frame(desk,i)))}
+function commit(){closeModal();draw();sync();broadcast()}
+function checkLead(){
+ const t=desk.mode==='split'?desk.active:desk.lead;
+ if(!clients[t]?.open){pairPanel(t);return false}
+ return true
+}
+function playPause(){
+ const l=lane();
+ if(!l.q.length)return choose();
+ if(!l.q[0].id)return choose(0);
+ if(!l.play&&!checkLead())return;
+ touch(l,!l.play,l.sec);commit()
+}
+const currentTV=()=>desk.mode==='split'?desk.active:desk.lead;
+function device(i){
+ const r=role(desk,i),tag=r.view?'Lineup':r.muted?'Muted video':'Video + audio';
+ return '<button id="tv'+i+'" class="'+(clients[i]?'lit':'')+'">'+ico('tv')+'<span>'+tvNames[i]+' TV<span class="sub" id="device'+i+'">'+(clients[i]?tag:'Pair screen')+'</span></span></button>'
+}
+function updateMeters(){
+ const l=lane(),t=currentTV(),rep=reports[t];
+ const ok=rep.rev===l.rev&&rep.lane===desk.active&&rep.id===l.q[0]?.id;
+ txt('time',timeText(l.sec)+' / '+(ok&&rep.duration?timeText(rep.duration):'–:––'));
+ if($('elapsed'))$('elapsed').style.width=(ok&&rep.duration?Math.min(100,l.sec/rep.duration*100):0)+'%';
+ for(let i=0;i<2;i++){
+   const r=role(desk,i),msg=reports[i];
+   if(!clients[i])continue;
+   txt('device'+i,r.view?'Live lineup':msg.rev===desk.lanes[r.lane].rev&&msg.notice?msg.notice:r.muted?'Muted video':'Video + audio')
+ }
+ txt('nowState',!l.q.length?'Karaoke':!l.q[0].id?'Pick a video':!clients[t]?'Ready to pair':ok&&rep.notice?rep.notice:l.play?'Starting…':'Ready')
+}
+function draw(){
+ const l=lane(),now=l.q[0],mode=desk.mode,saved=now&&desk.stars.some(s=>s.id===now.id&&s.title===now.title&&s.singer===now.singer);
+ const modes=[['stage','Video + lineup'],['mirror','Mirror'],['split','Separate']];
+ root.innerHTML='<header>'+brand('HQ')+'<div class="flex">'+button('saved','Saved','ghost','heart')+button('add','Add singer','accent','plus')+'</div></header>'+
+ '<div class="bar">'+modes.map(([m,label])=>button(m,label,'',null,'aria-pressed="'+(mode===m)+'"')).join('')+
+ (mode==='split'?tvNames.map((n,i)=>button('lane'+i,n,'role',null,'aria-pressed="'+(desk.active===i)+'"')).join(''):button('swap',tvNames[desk.lead]+' audio','role','swap'))+'</div>'+
+ '<div class="deskGrid"><div class="stack"><section class="deck">'+art()+'<div class="spread"><small id="nowState">Karaoke</small>'+
+ button('heart',saved?'Saved':'Save','save'+(saved?' on':''),'heart',now?'':'disabled')+'</div><h1>'+escapeText(now?.singer||'Mic check.')+'</h1>'+
+ '<p>'+escapeText(now?now.title+(now.artist?' · '+now.artist:''):'Pick a song and add your first singer.')+'</p><div class="barline"><i id="elapsed"></i></div>'+
+ '<div class="spread time"><span id="time">0:00</span><span>'+tvNames[currentTV()]+' TV</span></div><div class="flex">'+
+ button('prev','','','back','aria-label="Previous song" '+(l.history.length&&l.q.length<600?'':'disabled'))+
+ button('play',!now?'Add singer':!now.id?'Pick video':l.play?'Pause':'Play','white grow',!now?'plus':l.play?'pause':'play')+
+ button('next','Next','','next',now?'':'disabled')+button('nowEdit','','','more','aria-label="Song options" '+(now?'':'disabled'))+'</div></section>'+
+ '<div class="dev">'+device(0)+device(1)+'</div><div class="spread wrap"><button id="auto" aria-pressed="'+l.auto+'">Auto-next '+(l.auto?'on':'off')+'</button>'+button('help','TV setup','ghost','tv')+'</div></div>'+
+ '<section class="card"><div class="spread"><h2>'+(mode==='split'?tvNames[desk.active]+' queue':'Up next')+'</h2><span class="count">'+Math.max(0,l.q.length-1)+'</span></div>'+
+ (l.q.length<2?'<div class="blank">'+ico('mic')+'<h3>The next spot is open</h3><p>Add a singer to keep the music going.</p></div>':l.q.slice(1).map((t,j)=>'<div class="line"><span class="num">'+two(j+1)+'</span><div class="grow"><strong>'+escapeText(t.singer)+'</strong><span class="sub">'+escapeText(t.title)+'</span></div>'+(!t.id?button('pick'+j,'Pick video','ghost'):'')+button('edit'+j,'','','more','aria-label="Manage song '+(j+1)+'"')+'</div>').join(''))+
+ button('more','Add singer','full ghost','plus')+'</section></div><div class="foot"><span class="sub" id="storageLabel">'+(bridge?'HQ connected · Main queue on USB':'Queue saved in this browser')+'</span>'+button('exitHost',bridge?'Return to HQ':'End session','ghost')+'</div>';
+ click('play',playPause);click('prev',()=>{l.q.unshift(l.history.shift());touch(l);commit()});
+ click('next',()=>{advance(l);commit()});click('auto',()=>{l.auto=!l.auto;commit()});
+ click('nowEdit',()=>manageTrack(0));click('add',()=>choose());click('more',()=>choose());click('saved',()=>choose(-1,'Saved'));
+ click('heart',()=>{if(saved)desk.stars=desk.stars.filter(s=>!(s.id===now.id&&s.title===now.title&&s.singer===now.singer));else if(desk.stars.length<600)desk.stars.unshift({...now});else return toast('Your saved list is full.');commit()});
+ for(const [m] of modes)click(m,()=>{
+   if(m===desk.mode)return;
+   changeMode(desk,m,desk.lead);safeMode()
+ });
+ function safeMode(){
+   desk.lanes.forEach((l,i)=>{if(!clients[desk.mode==='split'?i:desk.lead])l.play=false});
+   commit()
+ }
+ click('swap',()=>{changeMode(desk,mode,1-desk.lead);safeMode()});
+ for(let i=0;i<2;i++){click('tv'+i,()=>pairPanel(i));click('lane'+i,()=>{desk.active=i;draw()})}
+ l.q.slice(1).forEach((_,j)=>{click('edit'+j,()=>manageTrack(j+1));click('pick'+j,()=>choose(j+1))});
+ click('exitHost',()=>ask('End TV playback?','Both screens will disconnect. Your queue stays saved.','End playback',()=>{drop(0);drop(1);hostExit()}));
+ click('help',()=>modal('Connect your TVs','<p>Open this link on each TV. Use TV Bro on Google TV or Silk on Fire TV if available.</p><h3>'+escapeText(TVLINK)+'</h3><p>Select Pair this TV. Tap the matching TV here, enter its code and approve the connection. Keep HQ open during playback.</p><p><b>Video + lineup</b> shows the waiting singers on the second TV. Tap the audio button to swap TVs.</p><p><b>Mirror</b> sends the same video to both. Only the selected TV plays sound. Buffering and ads may cause drift.</p><p><b>Separate</b> gives each TV its own queue. The outside queue stays in this browser. Switching modes parks it.</p><p>For Bluetooth sound, pair the speaker to the TV playing audio. Plug the microphone receiver into the speaker.</p><p>Use the same home network and allow playback on the TV if prompted. If pairing or embedding fails, try another browser or mirror a connected device.</p>'));
+ updateMeters()
+}
+function manageTrack(index){
+ const l=lane(),item=l.q[index];if(!item)return;
+ const at=()=>l.q.indexOf(item);
+ function move(where){
+   const i=at();if(i<0)return closeModal();
+   if(i===0&&where===-1){advance(l);commit();return}
+   l.q.splice(i,1);
+   if(where>=0)l.q.splice(where,0,item);
+   if(i===0||where===0)touch(l);
+   commit()
+ }
+ modal(item.singer,'<p>'+escapeText(item.title)+'</p>'+button('replace','Change song or singer','accent')+
+ (index>0?button('now','Play now')+button('sooner','Make next'):'')+
+ (index>0&&index<l.q.length-1?button('later','Move down'):'')+(index===0&&item.id?button('again','Restart song'):'')+
+ (desk.mode==='split'?button('moveTV','Move to '+tvNames[1-desk.active]+' queue'):'')+
+ button('remove','Remove from queue','danger'));
+ click('replace',()=>{if(at()>=0)choose(at());else closeModal()});click('now',()=>{const i=at();if(i<0)return closeModal();l.play=!!clients[currentTV()]?.open;move(0)});
+ click('sooner',()=>move(1));click('later',()=>move(at()+1));click('remove',()=>move(-1));
+ click('again',()=>{if(at()===0){touch(l,!!clients[currentTV()]?.open);commit()}else closeModal()});
+ click('moveTV',()=>{const other=desk.lanes[1-desk.active];if(at()>=0&&other.q.length<600){other.q.push(item);move(-1)}else toast('Cannot move this song.')})
+}
+function incoming(i,c,m){
+ if(!m||clients[i]!==c||typeof m!=='object')return;
+ c.seen=Date.now();if(m.type==='pong')return;
+ const r=role(desk,i),l=desk.lanes[r.lane];
+ if(r.view||m.lane!==r.lane||m.rev!==l.rev||m.id!==l.q[0]?.id||!['tick','ended','error'].includes(m.type))return;
+ reports[i]={...m,notice:String(m.notice||'').slice(0,40)};
+ if(m.type==='error')toast(tvNames[i]+': '+String(m.notice||'Try a different video.').slice(0,65));
+ if(receiveStatus(desk,i,m)){draw();sync();broadcast()}
+ else if(desk.mode==='mirror'&&r.leader&&m.type==='tick'&&m.notice==='Playing'&&l.play)send(clients[1-i],{type:'align',id:m.id,rev:l.rev,sec:l.sec});
+ updateMeters()
+}
+function pairPanel(i){
+ if(clients[i]){
+  modal(tvNames[i]+' TV','<p>Paired · '+escapeText($('device'+i)?.textContent)+'</p>'+button('again','Refresh screen')+button('detach','Disconnect TV','danger'));
+  click('again',()=>{const l=desk.lanes[role(desk,i).lane];l.rev++;commit();clients[i]?.popup?.focus()});click('detach',()=>{drop(i);commit()});return
+ }
+ let code='';
+ modal('Pair '+tvNames[i]+' TV','<p>Open <b>'+escapeText(TVLINK)+'</b> on the TV and select <b>Pair this TV</b>. Enter its eight digits here.</p><div class="pin" id="pin">···· ····</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'].map((v,j)=>button('num'+j,String(v))).join('')+'</div><p id="pairInfo" role="status">Only approve a code shown on your TV.</p>'+button('connect','Connect','accent',null,'disabled')+button('localScreen','Play on this device instead','ghost','play'));
+ click('localScreen',()=>openLocalScreen(i));
+ const cancel=()=>{if(pendingPair){const x=pendingPair;pendingPair=null;x.close()}closeModal()};
+ click('exitModal',cancel);backFn=cancel;
+ [1,2,3,4,5,6,7,8,9,'Clear',0,'⌫'].forEach((v,j)=>click('num'+j,()=>{
+   code=v==='Clear'?'':v==='⌫'?code.slice(0,-1):(code+v).slice(0,8);
+   const z=code.padEnd(8,'·');txt('pin',z.slice(0,4)+' '+z.slice(4));$('connect').disabled=code.length!==8||!!pendingPair
+ }));
+ click('connect',async()=>{
+   const b=$('connect');b.disabled=true;$('localScreen').disabled=true;txt('pairInfo','Contacting the TV…');
+   try{
+    await peerLibrary();if(!b.isConnected)return;
+    if(!hostPeer||hostPeer.destroyed){
+     hostPeer=new Peer();
+     hostPeer.on('error',e=>{if(e.type==='peer-unavailable')txt('pairInfo','TV unavailable. Check its code or generate a new one.');else toast('Pairing connection interrupted. Check your network.')});
+     hostPeer.on('disconnected',()=>{if(hostPeer&&!hostPeer.destroyed)try{hostPeer.reconnect()}catch{}});
+    }
+    if(!hostPeer.open)await new Promise((res,rej)=>{hostPeer.once('open',res);setTimeout(()=>rej(Error('Cannot reach the pairing service. Try again.')),12000)});
+    if(!b.isConnected)return;
+    const c=hostPeer.connect(peerName(code),{reliable:true,serialization:'json'});
+    if(!c)throw Error('This browser cannot connect. Try a different browser.');
+    pendingPair=c;let stage=0;
+    const fail=()=>{if(clients[i]===c){drop(i);draw();toast(tvNames[i]+' disconnected. Pair it again.')}
+      else if(pendingPair===c){pendingPair=null;if(b.isConnected){b.disabled=false;$('localScreen').disabled=false;txt('pairInfo','Connection closed. Check the TV code and try again.')}}};
+    c.on('close',fail);c.on('error',fail);
+    setTimeout(()=>{if(pendingPair===c){fail();c.close()}},60000);
+    c.on('open',()=>{if(pendingPair!==c)return c.close();send(c,{type:'request',screen:i});txt('pairInfo','Press Allow on the '+tvNames[i]+' TV.')});
+    c.on('data',m=>{
+      if(clients[i]===c)return incoming(i,c,m);
+      if(pendingPair!==c||!b.isConnected)return;
+      if(m?.type==='allow'&&stage===0&&/^\d{4}$/.test(m.pin)){
+       stage=1;txt('pairInfo','Match '+m.pin+' on the TV before sharing the singer list.');b.textContent='Approve '+m.pin;b.disabled=false;
+       b.onclick=()=>{if(stage!==1||!c.open||pendingPair!==c)return;pendingPair=null;c.seen=Date.now();clients[i]=c;reports[i]={};closeModal();draw();broadcast()}
+      }
+    });
+   }catch(e){if(b.isConnected){txt('pairInfo',e.message||'Connection failed. Try again.');b.disabled=false;$('localScreen').disabled=false}}
+ })
+}
+
+function openLocalScreen(i){
+ if(!('BroadcastChannel' in window)||location.protocol==='file:')return toast('Use the hosted app for playback on this device.');
+ const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+ const link=new BroadcastChannel('ftv-'+key);
+ const url=new URL(location.href);url.hash='screen-'+key;
+ const popup=window.open(url.href,'_blank');
+ if(!popup){link.close();return toast('Allow the player tab and try again.')}
+ const c={open:true,seen:Date.now(),popup,send:m=>link.postMessage(m),close(){this.open=false;link.close();if(!popup.closed)popup.close()}};
+ link.onmessage=e=>{if(e.data?.type==='ready'){send(c,frame(desk,i))}else if(e.data?.type==='bye'){drop(i);draw()}else incoming(i,c,e.data)};
+ clients[i]=c;closeModal();draw()
+}
+
+
+function keyboard(target,open=true){
+ const kb=$('keys');if(!kb)return;
+ let caps=!target.value;
+ const renderKeys=()=>{kb.replaceChildren();
+ for(const row of ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm',["Shift","'","Space","-","⌫","Done"]]){
+   const div=document.createElement('div');kb.append(div);
+   for(let key of row){
+     const b=document.createElement('button');
+     if(key.length===1&&caps)key=key.toUpperCase();
+     b.textContent=key;b.type='button';if(key.length>1)b.className='long';
+     b.onpointerdown=e=>e.preventDefault();
+     b.onclick=()=>{
+       if(key==='Shift'){caps=!caps;renderKeys();return}
+       if(key==='Done'){kb.hidden=true;target.blur();return}
+       const {selectionStart:a,selectionEnd:z}=target;
+       const k=key==='Space'?' ':key==='⌫'?'':key;
+       if(k&&target.value.length-z+a+k.length>target.maxLength)return;
+       const start=key==='⌫'&&a===z?Math.max(0,a-1):a;
+       target.setRangeText(k,start,z,'end');target.dispatchEvent(new Event('input'));
+       caps=!target.value||key==='Space';renderKeys()
+     };
+     div.append(b)
+   }
+ }
+ };
+ kb.hidden=!open;renderKeys()
+}
+function field(id,hint,max,value='',type='text'){
+ return '<input type="'+type+'" id="'+id+'" maxlength="'+max+'" aria-label="'+escapeText(hint)+'" placeholder="'+escapeText(hint)+'" value="'+escapeText(value)+'" autocomplete="off" autocapitalize="words">'
+}
+function choose(index=-1,tab='All',prior=''){
+ const l=lane(),old=l.q[index],tabs=['All','Saved','Country','Pop','Rock','Duets','Link'];
+ const term=prior||(old&&!old.id?old.title:'');
+ modal(old?'Choose replacement':'Add a singer',
+ '<div class="flex">'+field('query','Search songs or artists',250,term)+button('kb','Keys','ghost')+'</div>'+
+ '<div class="tabs">'+tabs.map((t,j)=>button('filter'+j,t)).join('')+'</div>'+
+ '<div id="results"></div><div id="linkRow" class="stack"><div class="flex wrap"><a class="grow" id="ytSearch" rel="noopener noreferrer" target="_blank">Search on YouTube</a>'+button('paste','Use a YouTube link','ghost')+'</div><p class="sub">33 karaoke picks · For other songs, copy the video’s Share link from YouTube.</p></div><div id="keys" class="kb" hidden></div>');
+ const query=$('query'),results=$('results');
+ function display(){
+  const value=query.value.trim(),v=videoId(value),q=normal(value);
+  tabs.forEach((t,j)=>$('filter'+j).setAttribute('aria-pressed',String(t===tab)));
+  $('ytSearch').href='https://www.youtube.com/results?search_query='+encodeURIComponent(value+' karaoke lyrics');
+  if(v&&(value.includes('/')||tab==='Link')){
+    results.innerHTML=button('useId','Use this YouTube video','accent full','play');
+    click('useId',()=>pick({...catalog.find(t=>t.id===v),id:v}));return
+  }
+  const all=tab==='Saved'?desk.stars:catalog;
+  const shown=all.filter(t=>(tab==='Saved'||tab==='All'||t.genre===tab)&&(!q||normal(t.title+' '+t.artist+' '+(t.singer||'')).includes(q)||normal(t.artist+t.title).includes(q)));
+  results.innerHTML=shown.map((t,j)=>'<button class="track" id="track'+j+'"><span class="badge">'+ico(tab==='Saved'?'heart':'music')+'</span><span class="grow"><b>'+escapeText(t.title)+'</b><span class="sub">'+escapeText([t.artist,t.singer].filter(Boolean).join(' · '))+'</span></span>'+ico('plus')+'</button>').join('')||
+  '<p>'+(tab==='Saved'?'Save a song with the heart on the player.':'No match in the starter list. Find a karaoke video on YouTube and paste the share link.')+'</p>';
+  shown.forEach((t,j)=>click('track'+j,()=>t.id?pick(t):pasteLink(t.title,t.singer)));
+  if(tab==='Saved'&&shown.length){
+   results.insertAdjacentHTML('afterbegin',button('addAll','Queue saved picks','accent full'));
+   click('addAll',()=>{
+     let n=0;for(const t of shown)if(t.id&&l.q.length<600&&!l.q.some(s=>s.id===t.id&&s.singer===t.singer)){l.q.push({...t});n++}
+     commit();toast(n?n+' added to the queue':'No new playable picks')
+   })
+  }
+ }
+ query.oninput=display;query.onfocus=()=>{if(navigator.maxTouchPoints>0&&window.innerWidth>700){query.inputMode='none';keyboard(query)}};
+ click('kb',()=>{query.inputMode='none';keyboard(query,$('keys').hidden)});
+ click('paste',()=>pasteLink(query.value));
+ tabs.forEach((t,j)=>click('filter'+j,()=>{if(t==='Link')return pasteLink(query.value);tab=t;display()}));display();
+ function pasteLink(title,singer){
+  const v=videoId(title);modal('Add a YouTube video','<p>Paste a YouTube or YouTube Music share link. Choose a video with on-screen lyrics.</p>'+
+   field('link','Paste a YouTube link',512,v?title:'','url')+button('readPaste','Paste from clipboard','ghost')+button('useLink','Continue','accent'),()=>choose(index,tab,term));
+  click('readPaste',async()=>{try{$('link').value=(await navigator.clipboard.readText()).slice(0,512)}catch{toast('Press and hold the link field, then tap Paste.')}});
+  click('useLink',()=>{
+   const id=videoId($('link').value);if(!id)return toast('Use a single YouTube video link.');
+   pick(catalog.find(t=>t.id===id)||{id,title:v?'':title.slice(0,68),singer})
+  });
+ }
+ function pick(t){
+  const requireName=!t.title||!t.artist;
+  modal('Who’s singing?',(requireName?field('customTitle','Song title',68,t.title||''):'<h3>'+escapeText(t.title)+'</h3><p>'+escapeText(t.artist)+'</p>')+
+   field('who','Singer or duo',28,old?.singer||t.singer||'')+
+   '<div class="tabs">'+desk.recent.map((s,j)=>button('r'+j,s)).join('')+'</div>'+
+   '<div id="keys" class="kb"></div>'+button('join',old?'Save changes':'Add to '+(desk.mode==='split'?tvNames[desk.active]+' ':'')+'queue','accent','plus'),()=>choose(index,tab,term));
+  const who=$('who');
+  for(const f of [who,$('customTitle')].filter(Boolean)){
+   if(window.innerWidth>700)f.inputMode='none';
+   f.onfocus=()=>keyboard(f);
+   f.onkeydown=e=>{if(e.key==='Enter'){if(f!==who)who.focus();else $('join').click()}}
+  }
+  const active=requireName&&!$('customTitle').value?$('customTitle'):who;keyboard(active);active.focus();
+  desk.recent.forEach((s,j)=>click('r'+j,()=>{who.value=s;who.focus();who.select()}));
+  click('join',()=>{
+    const singer=who.value.trim(),title=requireName?$('customTitle').value.trim():t.title;
+    if(!title||!singer)return toast('Enter a song and a singer.');
+    const song={singer,title,artist:t.artist||'',id:t.id};
+    if(old){
+     const pos=l.q.indexOf(old);if(pos<0){closeModal();return toast('That turn already ended. Add the song again.')}
+     l.q[pos]=song;if(!pos)touch(l)
+    }else if(l.q.length<600)l.q.push(song);else return toast('Queue full.');
+    desk.recent=[singer,...desk.recent.filter(s=>s!==singer)].slice(0,8);
+    commit();toast((old?'Updated ':'Queued ')+singer)
+  })
+ }
+}
+
+
+let tvPeer=null,channel=null,paired=false,allowed=false,pairTimer=null,seenAt=0,latest=null,player=null,playingKey='',playerReady=false,touched=false,playerLabel='',timerId,screenGen=0,ytLoad;
+function focusTV(id){if($(id))$(id).focus({preventScroll:true})}
+function tvHome(){
+ root.className='tv';
+ root.innerHTML='<header>'+brand()+'<span class="label">Karaoke night</span></header>'+
+ '<section class="welcome">'+art()+'<div class="copy"><div class="label">Fierce Mic &nbsp; / &nbsp; Live karaoke</div><h1>Mic check.</h1><p>Pair this screen with FIERCE HQ for karaoke videos and the live singer lineup.</p>'+
+ button('pairTV','Pair this TV','white','tv')+'</div></section><div class="foot"><span>Open this page on both TVs to connect them.</span>'+button('host','Host a party','ghost','mic')+'</div>';
+ click('pairTV',startPair);click('host',()=>{location.hash='host';hostInit()});focusTV('pairTV')
+}
+function pairingPage(title,sub,btn='Cancel',handler=leaveTV,label='Pair this TV'){
+ root.className='tv';root.innerHTML='<header>'+brand()+button('fullTV','Full screen','ghost','expand')+'</header>'+
+ '<section class="welcome">'+art()+'<div class="copy"><div class="label">'+escapeText(label)+'</div>'+
+ '<h1 class="digits">'+escapeText(title)+'</h1><p>'+escapeText(sub)+'</p><div class="flex wrap">'+button('actionTV',btn,'white')+
+ (btn==='Allow'?button('denyTV','Decline','ghost'):'')+'</div></div></section>'+
+ '<div class="foot"><span>FIERCE HQ &nbsp; · &nbsp; TV pairing</span><span>Keep this screen open</span></div>';
+ click('actionTV',handler);click('denyTV',leaveTV);click('fullTV',goFull);focusTV('actionTV')
+}
+function resetTV(){
+ screenGen++;clearTimeout(pairTimer);clearInterval(timerId);killPlayer();
+ const old=channel;channel=null;paired=false;allowed=false;latest=null;
+ if(old){try{old.close()}catch{}}
+ const peer=tvPeer;tvPeer=null;if(peer)try{peer.destroy()}catch{}
+}
+function leaveTV(){resetTV();tvHome()}
+function stopped(msg){resetTV();pairingPage('Offline',msg,'Try again',startPair,'Connection lost')}
+async function startPair(){
+ resetTV();awake();const gen=screenGen;
+ pairingPage('Pairing…','Requesting a one-time TV code.');
+ try{
+  await peerLibrary();if(screenGen!==gen)return;
+  if(!window.RTCPeerConnection)throw Error('This browser lacks WebRTC. Open FIERCE TV in another browser or use a laptop connected to the TV.');
+  const code=codeDigits(8);
+  const p=new Peer(peerName(code));tvPeer=p;
+  const valid=()=>gen===screenGen&&p===tvPeer;
+  pairTimer=setTimeout(()=>{if(valid())stopped('Pairing timed out. Check your Wi-Fi.')},16000);
+  p.on('open',()=>{
+   if(!valid()||channel)return;
+   clearTimeout(pairTimer);
+   pairingPage(code.slice(0,4)+' '+code.slice(4),'In FIERCE HQ, choose Inside TV or Outside TV and enter these eight digits. This code expires in five minutes.','New code',startPair,'Your TV code');
+   pairTimer=setTimeout(()=>{if(valid()&&!channel)startPair()},300000)
+  });
+  p.on('error',e=>{
+   if(!valid()||paired)return;
+   if(e.type==='unavailable-id')return startPair();
+   stopped('Pairing unavailable. Check the connection or try a different browser.')
+  });
+  p.on('connection',c=>{
+   if(!valid()||channel){c.on('open',()=>c.close());return}
+   channel=c;clearTimeout(pairTimer);
+   pairTimer=setTimeout(()=>{if(valid()&&!paired)stopped('Approval timed out. Pair this TV again.')},60000);
+   c.on('close',()=>{if(c===channel)stopped('HQ disconnected. Pair this TV again.')});
+   c.on('error',()=>{if(c===channel)stopped('The signal was interrupted. Pair this TV again.')});
+   let requesting=false,side=-1;
+   c.on('data',m=>{
+    if(!valid()||c!==channel||!m||typeof m!=='object')return;
+    if(m.type==='request'&&!requesting&&[0,1].includes(m.screen)){
+     requesting=true;side=m.screen;
+     pairingPage(tvNames[side]+' TV','Allow this connection only if you just entered the code in your FIERCE HQ.','Allow',()=>{
+      const pin=codeDigits(4);allowed=true;
+      pairingPage(pin,'Approve this matching number in HQ to show the singer lineup.','Cancel',leaveTV,'Confirm in HQ');
+      send(c,{type:'allow',pin})
+     },'Request from HQ');return
+    }
+    if(!allowed)return;
+    if(m.type==='show'&&m.screen===side&&Array.isArray(m.q)&&m.q.length<=6&&m.q.every(cleanTrack)&&Number.isInteger(m.rev)&&Number.isFinite(m.sec)){
+     if(!paired){
+       paired=true;clearTimeout(pairTimer);
+       timerId=setInterval(()=>{if(Date.now()-seenAt>25000)return stopped('No signal from HQ. Check both devices and reconnect.');report()},2000)
+     }
+     seenAt=Date.now();showFrame(m);return
+    }
+    if(!paired)return;
+    if(m.type==='ping'){seenAt=Date.now();send(c,{type:'pong'})}
+    if(m.type==='bye')leaveTV();
+    if(m.type==='align'&&latest?.muted&&latest?.play&&latest.q[0]?.id===m.id&&latest.rev===m.rev&&playerReady&&player?.getPlayerState()===1&&Number.isFinite(m.sec)&&m.sec>=0&&m.sec<86400&&Math.abs(player.getCurrentTime()-m.sec)>2.2)player.seekTo(m.sec,true)
+   });
+  })
+ }catch(e){if(gen===screenGen)stopped(e.message)}
+}
+function killPlayer(){
+ playerReady=false;touched=false;playingKey='';playerLabel='';
+ const old=player;player=null;if(old)try{old.destroy()}catch{}
+}
+function listBoard(f){
+ killPlayer();root.className='tv';const q=f.q,now=q[0];
+ root.innerHTML='<header>'+brand()+'<span class="label mint">'+tvNames[f.screen]+' TV &nbsp; · &nbsp; Connected</span></header>'+
+ '<section class="board"><div class="welcome">'+art()+'<div class="copy"><div class="label">'+(now?f.play?'On the mic':'Up first':'Karaoke night')+'</div>'+
+ '<h1>'+escapeText(now?.singer||'Mic check.')+'</h1><p>'+escapeText(now?now.title+(now.artist?' · '+now.artist:''):'The stage is open. Add a singer in HQ.')+'</p></div></div>'+
+ '<div class="bill"><h2>Up next</h2>'+(q.length>1?q.slice(1,5).map((s,j)=>'<div class="line"><span class="num">'+two(j+1)+'</span><div class="grow"><b class="single" style="display:block">'+escapeText(s.singer)+'</b><span class="sub single">'+escapeText(s.title)+'</span></div></div>').join(''):'<p>Who’s singing next?</p>')+
+ (f.total>5?'<p>+ '+(f.total-5)+' more</p>':'')+'</div></section>'+
+ '<div class="foot"><span>'+(!f.view&&now&&!now.id?'Choose a video in HQ.':f.view?'Live lineup':'Ready for playback')+'</span><div class="flex">'+button('fullTV','Full screen','ghost','expand')+button('leave','Disconnect','ghost')+'</div></div>';
+ click('leave',leaveTV);click('fullTV',goFull);focusTV('fullTV')
+}
+function report(type='tick',notice=playerLabel){
+ const f=latest,now=f?.q?.[0];if(!now||f.view||!paired||!now.id)return;
+ const sec=playerReady?player.getCurrentTime():f.sec;
+ send(channel,{type,rev:f.rev,lane:f.lane,id:now.id,sec,duration:playerReady?player.getDuration():0,notice})
+}
+function ytLibrary(){
+ if(window.YT?.Player)return Promise.resolve();
+ if(!ytLoad)ytLoad=new Promise((ok,fail)=>{
+  window.onYouTubeIframeAPIReady=()=>ok();
+  const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';api.onerror=fail;document.head.append(api);
+  setTimeout(()=>{if(!window.YT?.Player)fail()},17000)
+ }).catch(()=>{ytLoad=null;throw Error('YouTube unavailable')});
+ return ytLoad
+}
+function statusTV(msg,resume=false){
+ playerLabel=msg;txt('tvStatus',msg);
+ if($('startTV')){$('startTV').hidden=!resume;if(resume)focusTV('startTV')}
+ report()
+}
+function visiblePlayer(){
+ const rect=$('playerArea')?.getBoundingClientRect();
+ if(!rect||document.hidden||rect.height<200||rect.width<200)return false;
+ const w=Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left));
+ const h=Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top));
+ return w*h>rect.width*rect.height*.5
+}
+function applyPlay(force=false){
+ if(!playerReady||!latest||latest.view)return;
+ const f=latest,id=f.q[0]?.id;if(!id)return;
+ const key=[f.lane,f.rev,id].join('/');
+ if(f.muted)player.mute();else if(latest.leader&&key!==playingKey)player.unMute();
+ if(key===playingKey&&!force)return;
+ if(!f.play){playingKey=key;player.pauseVideo();statusTV('Paused');return}
+ if(!visiblePlayer()){statusTV('Select Play on TV',true);return}
+ if(key!==playingKey){
+    const resume=touched&&videoId(player.getVideoUrl())===id&&player.getPlayerState()===2&&f.sec>0;
+    touched=false;playingKey=key;statusTV('Loading video…');
+    if(resume)player.playVideo();
+    else player.loadVideoById({videoId:id,startSeconds:Math.max(0,f.sec||0)});
+ }else player.playVideo();
+ setTimeout(()=>{if(playerReady&&playingKey===key&&latest?.play&&!touched&&player.getPlayerState()!==1)statusTV('Select Play on TV',true)},6200)
+}
+function showFrame(f){
+ const previous=latest;latest=f;const now=f.q[0];
+ if(f.view||!now?.id||(!f.play&&(!player||previous?.q[0]?.id!==now.id||previous?.lane!==f.lane))){listBoard(f);return}
+ if(!$('playerArea')){
+   root.className='tv playing';
+   root.innerHTML='<header>'+brand()+'<div id="tvSinger" class="single grow"></div><span id="tvStatus" class="single"></span>'+button('startTV','Play','accent','play','hidden')+button('fullTV','','ghost','expand','aria-label="Full screen"')+'</header><section id="playerArea"><div id="yt"></div></section><div class="foot"><div class="single" id="tvNext"></div><span class="single" id="tvRole"></span>'+button('leave','Disconnect','ghost')+'</div>';
+   click('leave',leaveTV);click('fullTV',goFull);click('startTV',()=>applyPlay(true));focusTV('fullTV')
+ }
+ txt('tvSinger',now.singer+' · '+now.title);
+ txt('tvNext',f.q[1]?'Up next   '+f.q[1].singer+'  /  '+f.q[1].title:'Next spot open');
+ txt('tvRole',tvNames[f.screen]+(f.muted?' · Muted':' · Audio'));
+ if(player){applyPlay();return}
+ const area=$('playerArea');statusTV('Opening YouTube…');
+ ytLibrary().then(()=>{
+  if(area!==$('playerArea')||player||!paired)return;
+  player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{playsinline:1,controls:1,origin:location.origin,autoplay:0},
+    events:{
+     onReady:e=>{if(e.target!==player)return;playerReady=true;applyPlay()},
+     onAutoplayBlocked:e=>{if(e.target===player&&latest?.play)statusTV('Select Play on TV',true)},
+     onStateChange:e=>{
+      if(e.target!==player||!playerReady||!latest?.play||!latest.q[0])return;
+      const now=latest.q[0],id=videoId(player.getVideoUrl());
+      if(id!==now.id||playingKey!==[latest.lane,latest.rev,now.id].join('/'))return;
+      if(e.data===1){if(latest.muted)player.mute();touched=true;statusTV('Playing')}
+      if(e.data===3)statusTV('Buffering…');
+      if(e.data===2&&touched)statusTV('Paused on TV',true);
+      if(e.data===0&&touched){touched=false;statusTV('Song finished');if(latest.leader)report('ended','Finished')}
+     },
+     onError:e=>{if(e.target!==player||!latest?.play)return;const reason=e.data===153?'Browser blocked YouTube':'Pick another video';statusTV(reason);report('error',reason)}
+    }
+  });
+ }).catch(()=>{if(area===$('playerArea')){statusTV('YouTube unavailable');report('error','YouTube unavailable')}})
+}
+function localPlayer(key){
+ const link=new BroadcastChannel('ftv-'+key);
+ paired=allowed=true;seenAt=Date.now();
+ channel={open:true,send:m=>link.postMessage(m),close(){this.open=false;link.postMessage({type:'bye'});link.close()}};
+ link.onmessage=e=>{
+  const m=e.data;if(!m||!paired)return;
+  seenAt=Date.now();
+  if(m.type==='show')showFrame(m);
+  if(m.type==='ping')send(channel,{type:'pong'});
+  if(m.type==='bye')leaveTV();
+  if(m.type==='align'&&latest?.muted&&m.id===latest.q[0]?.id&&latest.rev===m.rev&&playerReady&&player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-m.sec)>2.2)player.seekTo(m.sec,true)
+ };
+ timerId=setInterval(()=>{if(Date.now()-seenAt>75000)stopped('HQ disconnected.');else report()},2000);
+ link.postMessage({type:'ready'});awake()
+}
+if(/^#screen-[a-f0-9]{32}$/.test(location.hash))localPlayer(location.hash.slice(8));
+else if(/^#(host|hq-)/.test(location.hash))hostInit();else tvHome();
+
+</script>
+</body></html>
+
