@@ -580,9 +580,20 @@ body.hqApp.withPlayer{--dock:clamp(390px,37.5vw,780px)}
  body.hqApp.withPlayer{--videoH:clamp(100px,calc(100dvh - var(--navh) - var(--top) - var(--bottom) - 165px),345px)}
  .hqApp.withPlayer #localDock{overflow-y:auto}
 }
-@media(max-width:470px){
- .inAppScreen .tv:not(.playing) .foot{gap:6px}
+@media(max-width:600px){
+ .inAppScreen .tv:has(.board){height:100dvh;gap:8px}
+ .inAppScreen .tv .board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;min-height:0;gap:9px}
+ .inAppScreen .board .welcome{padding:16px;border-radius:16px;min-width:0}
+ .inAppScreen .board .copy{width:100%;min-width:0}
+ .inAppScreen .board h1{font-size:clamp(27px,8.7vw,40px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .inAppScreen .board p{max-width:100%;margin:4px 0 0;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .inAppScreen .board .art{width:55%;opacity:.38}
+ .inAppScreen .board .bill{max-height:28vh;min-width:0;overflow:auto;display:block;padding-inline:4px}
+ .inAppScreen .board .bill h2{font-size:18px;margin:0}
+ .inAppScreen .board .bill .line{padding-block:4px;min-height:44px}
+ .inAppScreen .tv:not(.playing) .foot{gap:6px;font-size:13px}
  .inAppScreen .tv:not(.playing) .foot button{padding:8px 11px;font-size:14px;min-height:44px}
+ .inAppScreen .tv:not(.playing) .foot button svg{width:18px}
 }
 </style></head>
 <body>
