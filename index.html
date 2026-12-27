@@ -181,6 +181,23 @@ body.hqApp{padding-left:var(--rail);overscroll-behavior:none;background:radial-g
 #results button,.track,.gHit,.playlistItem button{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .track img,.gHit img{-webkit-user-drag:none;pointer-events:none}
 #results{overflow-anchor:none}
+.songFormats{display:grid;grid-template-columns:.86fr 1fr 1.14fr;gap:4px;background:#130f20;border:1px solid var(--line);padding:4px;border-radius:16px;min-width:0}
+.songFormats .tune{min-width:0;border-radius:12px;padding:8px 12px;white-space:nowrap}
+.songFormats button[aria-pressed=false]{background:transparent;color:#ded4ee}
+#guestFormats .tune{font-size:clamp(13px,3.8vw,16px);padding-inline:2px}
+.songIdeas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.songIdeas button{display:grid;justify-content:start;align-content:center;text-align:left;gap:4px;padding:12px 14px;line-height:1.26;overflow-wrap:anywhere;background:#362b4b;border:1px solid #ffffff0e}
+.songIdeas .sub{font-size:.87em;font-weight:500;color:#dac9eb}
+.songActions{display:grid;gap:6px}
+#guestRows .songIdeas{grid-template-columns:1fr;margin-top:6px}
+#guestRows .songIdeas button{min-height:58px;font-size:16px}
+@media(max-width:565px){
+ #ytbar{gap:6px}
+ #ytbar .songFormats{width:100%}
+ #ytbar .tune{font-size:clamp(13px,3.85vw,16px);padding-inline:4px}
+ #ytSetup{width:100%;min-height:44px}
+ .songIdeas{grid-template-columns:1fr}
+}
 </style></head>
 <body>
 <div id="localDock" hidden></div>
@@ -1716,7 +1733,7 @@ function hostInit(){
       if(ev.data?.type==='stored'){txt('storageLabel','Saved to HQ');return}
       if(ev.data?.type==='error'){toast('HQ could not save. Keep this page open.');txt('storageLabel','Browser copy only');return}
       if(ev.data?.type==='focus')window.focus();
-      if(ev.data?.type==='song'&&typeof ev.data.query==='string'&&!resting)choose(ev.data.edit===true&&lane().q.length?0:-1,'YouTube',ev.data.query.slice(0,120),ev.data.karaoke!==false);
+      if(ev.data?.type==='song'&&typeof ev.data.query==='string'&&!resting)choose(ev.data.edit===true&&lane().q.length?0:-1,'YouTube',ev.data.query.slice(0,120),ev.data.karaoke===false?'all':songFormat(ev.data.format));
     };
     fromHQ(desk,e.data.state);saveLocal();draw();history.replaceState(null,'',location.pathname+'#host');
    });
@@ -1893,8 +1910,8 @@ function saveSearchKey(key,remember){
 function ytAccount(tv=false,back){
  if(tv)return playCheck(back);
  const n=imports.length,online=ownerYT.live();
- modal('YouTube in HQ','<div class="ytHead"><small>My YouTube</small><h3>'+(online?'YouTube connected':'Connect YouTube')+'</h3>'+
- '<p id="ownerBadge" role="status">'+(online?'Open your playlists here. The connection stays in this HQ tab.':'Sign in here to open your playlists and search YouTube. Guests can request songs without signing in.')+'</p>'+
+ modal('YouTube in HQ','<div class="ytHead"><small>My YouTube</small><h3>'+(online?'Playlists connected':'Connect YouTube')+'</h3>'+
+ '<p id="ownerBadge" role="status">'+(online?'HQ can search and read your playlists in this tab.':'Connect your playlists and search YouTube. Guests can request songs without signing in.')+'</p>'+
  button('ownerConnect',online?'My YouTube playlists':'Connect YouTube','accent','play')+
  (n?button('myLists','In HQ · '+n+' playlist'+(n===1?'':'s'),'ghost','library'):'')+
  '<div class="flex wrap">'+button('phoneLink','Connect with phone','ghost grow','phone')+
@@ -1902,9 +1919,11 @@ function ytAccount(tv=false,back){
  (n?button('forgetMusic','Clear imported playlists','ghost danger'):'')+'</div>'+
  '<div class="spread"><h3>Guest requests</h3><span class="mint">'+(searchReady()?'Search ready':'Song titles & picks')+'</span></div>'+
  '<div class="flex wrap">'+button('inviteYT','Guests','accent grow','crowd')+(searchReady()?button('goSearch','Find a song','ghost grow','music'):'')+'</div>'+
- '<details><summary>Search setup & playback</summary><p class="sub">A separate search key keeps public searches running if Google access expires. YouTube controls Premium on the device playing the video.</p>'+
+ '<div class="spread wrap"><h3>YouTube Premium</h3>'+button('checkYT','Why am I seeing ads?','ghost','play')+'</div>'+
+ '<p class="sub">Each player needs its own YouTube sign-in. Linking playlists here does not sign in the Surface player or either TV.</p>'+
+ '<details><summary>Search setup & privacy</summary><p class="sub">A separate search key keeps public searches running if Google access expires.</p>'+
  '<div class="flex wrap">'+button('copyYT',searchKey()?'Send search setup':'Receive search setup','ghost grow','swap')+button('setupSearch',searchKey()?'Manage search key':'Manual setup','ghost grow')+'</div>'+
- '<div class="flex wrap">'+button('checkYT','Check playback','ghost grow','play')+button('privacy','Privacy & terms','ghost grow')+'</div></details>',back);
+ '<div class="flex wrap">'+button('privacy','Privacy & terms','ghost grow')+'</div></details>',back);
  const ret=()=>ytAccount(false,back);
  ownerYT.bind(ret);click('inviteYT',requestPanel);
  click('disconnectYT',()=>{ownerYT.end();ret();toast('YouTube disconnected. Queued and saved songs are unchanged.')});
@@ -2135,26 +2154,55 @@ function keyboard(target,open=true){
 function field(id,hint,max,value='',type='text'){
  return '<input type="'+type+'" id="'+id+'" maxlength="'+max+'" aria-label="'+escapeText(hint)+'" placeholder="'+escapeText(hint)+'" value="'+escapeText(value)+'" autocomplete="off" autocapitalize="words">'
 }
-function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true,album=-1,request=null,position=0){
+// YouTube search has no YouTube Music lyrics flag. Ask for a lyric video
+// without treating caption availability or a title as proof of synced lyrics.
+const songFormats=[['lyrics','Lyrics','lyricsOnly'],['karaoke','Karaoke','karaokeOnly'],['all','All videos','allVideos']];
+const songFormat=value=>value==='karaoke'||value==='all'?value:'lyrics';
+function songQuery(value,format){
+ const q=value.trim().replace(/\s+/g,' ');
+ if(!q||format==='all'||(q.includes('/')&&videoId(q)))return q;
+ if(format==='karaoke')return /\b(karaoke|instrumental|backing track|no vocals?)\b/i.test(q)?q:q+' karaoke';
+ return /\b(lyrics?|karaoke|instrumental|backing track|no vocals?|sing[ -]?along|official (music )?video)\b/i.test(q)?q:q+' lyric video'
+}
+function formatButtons(prefix=''){
+ return '<div class="songFormats" role="group" aria-label="YouTube search type">'+songFormats.map(([,label,id])=>button(prefix+id,label,'tune')).join('')+'</div>'
+}
+function markFormat(format,prefix=''){
+ for(const [key,,id] of songFormats)$(prefix+id).setAttribute('aria-pressed',String(key===format))
+}
+const songIdeas=[catalog[1],catalog[8],catalog[10],catalog[7]];
+function ideaButtons(prefix){
+ return '<div class="songIdeas">'+songIdeas.map((t,j)=>'<button id="'+prefix+j+'" type="button"><span>'+escapeText(t.title)+'</span><span class="sub">'+escapeText(t.artist)+'</span></button>').join('')+'</div>'
+}
+function bindIdeas(prefix,search){
+ songIdeas.forEach((t,j)=>click(prefix+j,()=>search(t.title+' '+t.artist)))
+}
+function lyricsFromTrack(track){
+ const title=track.title.replace(/\s*[(\[]\s*(?:official\s+)?(?:music video|audio|video|visualizer|hd|4k)\s*[)\]]/gi,' ').trim()||track.title;
+ const artist=(track.channel||'').replace(/\s*(?:- Topic|VEVO)$/i,'').trim();
+ return (artist&&!normal(title).includes(normal(artist))?title+' '+artist:title).slice(0,205)
+}
+function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',format='lyrics',album=-1,request=null,position=0,returnTo=null){
+ format=songFormat(format);
  const l=lane(),old=l.q[index],tabs=['YouTube','Playlists','All','Saved','Country','Pop','Rock','Duets','Link'];
  const term=prior||(old&&(!old.id||l.blocked===old.id)?old.title:'');
  modal(old?'Choose replacement':request?'Song for '+request.name:tab==='Preview'?'Preview songs':'Add a singer',
  '<div class="flex query">'+field('query','Song, artist or YouTube link',220,term)+button('kb','Keys','ghost')+button('findYT','Search YouTube','youtube','play')+'</div>'+
  '<div class="tabs">'+tabs.map((t,j)=>button('filter'+j,t==='All'?'Picks':t)).join('')+'</div>'+
- '<div class="spread wrap" id="ytbar"><div class="flex">'+button('karaokeOnly','Karaoke','tune')+button('allVideos','All videos','tune')+'</div>'+button('ytSetup','Search setup','tune ghost')+'</div>'+
- '<div id="results" aria-live="polite"></div><div class="flex wrap" id="linkRow">'+button('paste','Use a YouTube link','ghost grow')+'</div><div id="keys" class="kb" hidden></div>');
+ '<div class="spread wrap" id="ytbar">'+formatButtons()+button('ytSetup','Search setup','tune ghost')+'</div>'+
+ '<div id="results" aria-live="polite"></div><div class="flex wrap" id="linkRow">'+button('paste','Use a YouTube link','ghost grow')+'</div><div id="keys" class="kb" hidden></div>',returnTo);
  const query=$('query'),results=$('results');
  let revision=0,pending='',resume=position;
- const back=()=>choose(index,tab,query.value,karaoke,album,request,resume);
- const setup=()=>searchSetup(back,()=>{choose(index,'YouTube',query.value,karaoke,album,request);if(query.value.trim())$('findYT').click()});
- const searchTerm=()=>{const v=query.value.trim().replace(/\s+/g,' ');return v+(karaoke&&!/\bkaraoke\b/i.test(v)?' karaoke':'')};
+ const back=()=>choose(index,tab,query.value,format,album,request,resume,returnTo);
+ const setup=()=>searchSetup(back,()=>{choose(index,'YouTube',query.value,format,album,request,0,returnTo);if(query.value.trim())$('findYT').click()});
+ const searchTerm=()=>songQuery(query.value,format);
  const savedSearch=q=>ytLast?.q.toLowerCase()===q.toLowerCase()&&Date.now()-ytLast.at<900000;
  function display(){
   revision++;cleanModal();pending='';results.scrollTop=0;
   const value=query.value.trim(),v=videoId(value),q=normal(value);
   tabs.forEach((t,j)=>$('filter'+j).setAttribute('aria-pressed',String(t===tab||tab==='Preview'&&t==='All')));
   $('ytbar').hidden=tab!=='YouTube';
-  $('karaokeOnly').setAttribute('aria-pressed',String(karaoke));$('allVideos').setAttribute('aria-pressed',String(!karaoke));
+  markFormat(format);
   if(tab==='Playlists'){
    if(!imports.length){
     results.innerHTML='<p>Choose one of your YouTube playlists.</p>'+button('linkList',ownerYT.live()?'My YouTube playlists':'Connect YouTube','accent');
@@ -2184,7 +2232,10 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
     click('recvSearch',()=>ytAccount(false,back));click('configure',setup);return
    }
    if(value&&savedSearch(searchTerm()))return renderYT(ytLast);
-   results.innerHTML='<p>'+(value?'Tap Search YouTube for matching videos.':'Enter a title or artist. Karaoke adds “karaoke” to your search. Choose All videos for the exact words you type.')+'</p>';return
+   const hint=format==='lyrics'?'Find videos with vocals and words on screen. Preview to check the lyrics.':format==='karaoke'?'Find backing tracks to sing over.':'Search for the words you type.';
+   results.innerHTML=value?'<p>Search YouTube for “'+escapeText(searchTerm())+'”</p>':'<p>'+hint+'</p>'+ideaButtons('idea');
+   if(!value)bindIdeas('idea',text=>{query.value=text;return find()});
+   return
   }
   const all=tab==='Saved'?desk.stars:catalog;
   const shown=all.filter(t=>(!l.blocked||index!==0||t.id!==l.blocked)&&(tab==='Saved'||tab==='All'||t.genre===tab)&&songMatches(value,[t.title,t.artist,t.singer].filter(Boolean).join(' ')));
@@ -2200,12 +2251,17 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
   }
  }
  function renderYT(data){
-   const hits=data.items;
+   const hits=data.items,fromList=tab==='Playlists'&&searchReady();
    results.innerHTML='<div class="spread"><strong>YouTube</strong><span class="sub single">'+escapeText(data.q)+'</span></div>'+
-    hits.map((t,j)=>'<div class="ytHit"><button class="track" id="hit'+j+'"><img loading="lazy" referrerpolicy="no-referrer" width="120" height="68" alt="" src="https://i.ytimg.com/vi/'+t.id+'/mqdefault.jpg"><span class="grow"><b>'+escapeText(t.title)+'</b><span class="sub">'+escapeText(t.channel)+'</span></span>'+ico('plus')+'</button>'+button('preview'+j,'Preview','ghost tune','play')+'</div>').join('')+
-    (!hits.length?'<p>No matching videos. Try another title.</p>':'')+
+    hits.map((t,j)=>'<div class="ytHit"><button class="track" id="hit'+j+'"><img loading="lazy" referrerpolicy="no-referrer" width="120" height="68" alt="" src="https://i.ytimg.com/vi/'+t.id+'/mqdefault.jpg"><span class="grow"><b>'+escapeText(t.title)+'</b><span class="sub">'+escapeText(t.channel)+'</span></span>'+ico('plus')+'</button><div class="songActions">'+(fromList?button('lyricMatch'+j,'Find lyrics','tune'):'')+button('preview'+j,'Preview','ghost tune','play')+'</div></div>').join('')+
+    (!hits.length?'<p>No matching videos. '+(format==='all'?'Try another title.':'Try All videos or another title.')+'</p>':'')+
     (data.token&&hits.length<60?button('moreYT','More videos','full'):'');
    hits.forEach((t,j)=>{click('hit'+j,()=>pick(t));click('preview'+j,()=>{resume=results.scrollTop;youtubePreview(t,pick,back)})});
+   if(fromList)hits.forEach((t,j)=>click('lyricMatch'+j,()=>{
+     resume=results.scrollTop;
+     choose(index,'YouTube',lyricsFromTrack(t),'lyrics',-1,request,0,back);
+     $('findYT').click()
+   }));
    click('moreYT',()=>find(data))
  }
  async function find(more=null){
@@ -2241,11 +2297,11 @@ function choose(index=-1,tab=searchReady()?'YouTube':'All',prior='',karaoke=true
  query.onfocus=()=>{if(navigator.maxTouchPoints>0&&window.innerWidth>700)keyboard(query)};
  click('findYT',()=>find());click('ytSetup',setup);
  function changeFilter(k){
-   if(karaoke===k)return;
+   if(format===k)return;
    const refresh=!!pending||savedSearch(searchTerm());
-   karaoke=k;display();if(refresh&&query.value.trim())return find()
+   format=k;display();if(refresh&&query.value.trim())return find()
  }
- click('karaokeOnly',()=>changeFilter(true));click('allVideos',()=>changeFilter(false));
+ for(const [key,,id] of songFormats)click(id,()=>changeFilter(key));
  click('kb',()=>{query.inputMode='none';keyboard(query,$('keys').hidden)});
  click('paste',()=>pasteLink(query.value));
  tabs.forEach((t,j)=>click('filter'+j,()=>{if(t==='Link')return pasteLink(query.value);if(t==='Playlists')album=-1;tab=t;display()}));display();
@@ -2440,6 +2496,7 @@ function watchBoard(f,previous){
 // The phone sends a query or request to the paired host. Credentials stay in HQ.
 function guestPicker(c,form,offline){
  let ready=false,closed=false,singing=true,searchable=false,waiting=false;
+ let formats=false,ideas=false,format='lyrics',lastSearch=0,delayTimer;
  let pool=[],services=[],hits=null,picked=null,seq=0,active=0,searchTimer,ackTimer;
  const note=message=>txt('guestNote',message);
  const clean=t=>typeof t==='string'?t.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').trim():'';
@@ -2448,7 +2505,7 @@ function guestPicker(c,form,offline){
   .filter(v=>typeof v?.id==='string'&&ID.test(v.id)&&clean(v.title))
   .map(v=>({id:v.id,title:clean(v.title).slice(0,180),channel:clean(v.channel).slice(0,100)})):[];
  function cancel(){
-  clearTimeout(searchTimer);active=0;
+  clearTimeout(searchTimer);clearTimeout(delayTimer);active=0;
   if(ready)$('guestFind').disabled=false
  }
  function detail(v){
@@ -2457,13 +2514,20 @@ function guestPicker(c,form,offline){
  }
  function showRows(message=''){
   const q=$('guestQuery').value.trim().toLowerCase();
-  const rows=hits===null?pool.filter(t=>songMatches(q,t.title+' '+t.channel)):hits;
+  const showIdeas=searchable&&formats&&ideas&&format!=='karaoke'&&hits===null;
+  const rows=hits===null?(showIdeas?[]:pool.filter(t=>songMatches(q,t.title+' '+t.channel))):hits;
+  $('guestFormats').hidden=!searchable||!formats;
+  markFormat(format,'g_');
   $('guestByTitle').hidden=!searchable||!q||!!active;
   $('guestFind').hidden=!searchable;
   $('guestQuery').enterKeyHint=searchable?'search':'done';
   $('guestQuery').placeholder=searchable?'Song or artist':'Song and artist';
   const box=$('guestRows');
   if(active){box.innerHTML='<p class="gWorking">Searching YouTube…</p>';return}
+  if(showIdeas&&!q){
+   box.innerHTML='<small>'+(format==='lyrics'?'Find lyric videos':'Search YouTube')+'</small>'+ideaButtons('g_idea');
+   bindIdeas('g_idea',text=>{$('guestQuery').value=text;search()});return
+  }
   box.innerHTML=(message?'<p class="warn">'+escapeText(message)+'</p>':'')+
    (rows.length?'<small>'+(hits===null?'From HQ · YouTube':'YouTube · Choose a video')+'</small>'+
     rows.map((t,i)=>'<button type="button" class="gHit" id="guestHit'+i+'">'+detail(t)+ico('plus')+'</button>').join(''):'');
@@ -2502,11 +2566,23 @@ function guestPicker(c,form,offline){
   $('guestQuery').blur();note('Your host will review your pick.');
   const n=active=++seq;
   $('guestFind').disabled=true;showRows();
-  searchTimer=setTimeout(()=>{
+  function request(){
    if(closed||active!==n)return;
-   cancel();hits=null;showRows('Search timed out. Try again or request by title.')
-  },21000);
-  if(!send(c,{type:'find',seq:n,q}))offline()
+   lastSearch=Date.now();
+   searchTimer=setTimeout(()=>{
+    if(closed||active!==n)return;
+    cancel();hits=null;showRows('Search timed out. Try again or request by title.')
+   },21000);
+   if(!send(c,{type:'find',seq:n,q,format}))offline()
+  }
+  const delay=lastSearch+2700-Date.now();
+  if(delay>0)delayTimer=setTimeout(request,delay);else request()
+ }
+ function changeFormat(key){
+  if(key===format||waiting||closed||!searchable||!formats||picked||!singing)return;
+  const refresh=hits!==null||!!active;
+  cancel();format=key;hits=null;showRows();
+  if(refresh)search()
  }
  function results(m){
   if(closed||!ready||!active||active!==m?.seq||!singing||picked)return;
@@ -2531,6 +2607,7 @@ function guestPicker(c,form,offline){
   if(!title){note('Enter a title.');$(singing?'guestQuery':'suggestTitle').focus();return}
   const request={type:'suggest',service:singing?'karaoke':svc.key,name,title};
   if(singing&&picked?.id)request.id=picked.id;
+  else if(singing&&formats)request.format=format;
   waiting=true;form.inert=true;$('submitPick').disabled=true;
   $('submitPick').textContent='Sending…';note('Sending to HQ…');
   ackTimer=setTimeout(()=>{if(!closed&&waiting)offline()},10000);
@@ -2540,7 +2617,7 @@ function guestPicker(c,form,offline){
   if(closed||!waiting)return;
   clearTimeout(ackTimer);waiting=false;form.inert=false;$('submitPick').disabled=false;
   if(m?.result==='sent'){
-   if(singing){picked=null;hits=null;$('guestQuery').value=''}
+   if(singing){picked=null;hits=null;format='lyrics';$('guestQuery').value=''}
    else $('suggestTitle').value=''
   }
   render();
@@ -2551,6 +2628,7 @@ function guestPicker(c,form,offline){
  function start(){
   form.innerHTML='<div id="guestModes">'+button('guestSing','Karaoke','','mic')+button('guestWatch','Watch TV','','tv')+'</div>'+
    '<div id="guestSongs" class="stack"><label>Find a song'+field('guestQuery','Song or artist',80,'','search')+'</label>'+
+   '<div id="guestFormats" hidden>'+formatButtons('g_')+'</div>'+
    button('guestFind','Search YouTube','youtube','play')+
    button('guestByTitle','Request by title','ghost','mic','hidden')+'</div>'+
    '<div id="guestChosen" class="stack" hidden><div id="guestChoice" class="gHit"></div>'+button('guestChange','Change song','ghost')+'</div>'+
@@ -2560,6 +2638,7 @@ function guestPicker(c,form,offline){
    '<p class="sub gPrivacy">HQ handles YouTube searches and receives your name and request. Your network address may be visible to the host.</p>';
   ready=true;form.hidden=false;
   click('guestSing',()=>mode(true));click('guestWatch',()=>mode(false));
+  for(const [key,,id] of songFormats)click('g_'+id,()=>changeFormat(key));
   click('guestFind',search);click('guestByTitle',chooseTitle);click('submitPick',submit);
   click('guestChange',()=>{picked=null;render();note('Choose a song.');$('guestQuery').focus()});
   $('guestQuery').oninput=()=>{cancel();hits=null;showRows()};
@@ -2576,7 +2655,7 @@ function guestPicker(c,form,offline){
   if(!ready)start();
   const prev=$('service')?.value;
   services=choices(m.keys);pool=list(m.songs,40);
-  searchable=m.search===true;
+  searchable=m.search===true;formats=m.formats===true;ideas=m.ideas===true;
   if(!searchable){cancel();hits=null}
   if(!services.length)singing=true;
   else{
@@ -2587,7 +2666,7 @@ function guestPicker(c,form,offline){
   }
   render()
  }
- function close(){closed=true;clearTimeout(searchTimer);clearTimeout(ackTimer)}
+ function close(){closed=true;clearTimeout(delayTimer);clearTimeout(searchTimer);clearTimeout(ackTimer)}
  return {menu,answer,results,close}
 }
 
@@ -2605,7 +2684,7 @@ function qrSVG(link){
 function menuForGuests(s){
  const pool=s.shared||catalog.slice(0,32);
  const songs=pool.slice(0,40).filter(v=>ID.test(v.id)).map(x=>({id:x.id,title:x.title.slice(0,140),channel:(x.channel||x.artist||'').slice(0,74)}));
- return {type:'menu',keys:desk.services,search:!!searchReady(),songs}
+ return {type:'menu',keys:desk.services,search:!!searchReady(),formats:true,ideas:!s.shared,songs}
 }
 function sendGuestMenu(s,c){
  const m=menuForGuests(s);c.picks=new Map(m.songs.map(x=>[x.id,x]));send(c,m)
@@ -2629,7 +2708,7 @@ async function findForGuest(s,c,m){
   send(c,{type:'found',seq:m.seq,items,error})
  };
  if(!okListText(m.q,80))return reply([],'Try a shorter search.');
- const q=m.q.trim().replace(/\s+/g,' '),term=q+(/\bkaraoke\b/i.test(q)?'':' karaoke');
+ const term=songQuery(m.q,songFormat(m.format));
  const key=term.toLowerCase(),now=Date.now();
  if(!searchReady())return reply([],'Search is off. You can still request a title.');
  if(c.finding||c.lastFind&&now-c.lastFind<2500)return reply([],'Give it a few seconds, then try again.');
@@ -2659,7 +2738,7 @@ function guestQueue(r){
 function reviewSong(r){
  const select=()=>r.id?guestQueue(r):find();
  function find(){
-   choose(-1,searchReady()?'YouTube':'All',r.title,true,-1,r);
+   choose(-1,searchReady()?'YouTube':'All',r.title,songFormat(r.format),-1,r);
    if(searchReady()&&!videoId(r.title))$('findYT').click()
  }
  if(desk.mode!=='split')return select();
@@ -2704,6 +2783,7 @@ function acceptSuggestion(m,now,client){
  if(client.last&&now-client.last<8000)return 'wait';
  if(suggestions.length>=35)return 'full';
  const r={name:m.name.trim(),service:m.service,title:m.title.trim()};
+ if(r.service==='karaoke'&&m.id===undefined)r.format=songFormat(m.format);
  if(m.id!==undefined){
    if(r.service!=='karaoke'||typeof m.id!=='string'||!ID.test(m.id))return 'invalid';
    const track=client.picks?.get(m.id);if(!track)return 'invalid';
@@ -2829,7 +2909,7 @@ function hostRail(){
 }
 function bindRail(){
  click('homePane',()=>{root.scrollTop=0;window.scrollTo({top:0,behavior:'smooth'})});
- click('libraryYT',()=>imports.length?choose(-1,'Playlists','',true,imports.length===1?0:-1):ownerYT.live()?ownerYT.browse():ytAccount());
+ click('libraryYT',()=>imports.length?choose(-1,'Playlists','','lyrics',imports.length===1?0:-1):ownerYT.live()?ownerYT.browse():ytAccount());
  click('roomsPane',()=>{
   modal('Screens','<p>Choose a screen to pair, refresh or disconnect. You can also play on this device inside HQ.</p>'+
    [0,1].map(i=>button('room'+i,tvNames[i]+' TV · '+(clients[i]?.panel?'On this device':clients[i]?.open?'Connected':'Pair screen'),'','tv')).join('')+
@@ -2884,7 +2964,11 @@ function companionPage(label,url,back){
  if(root.classList.contains('tv'))focusTV('exitModal')
 }
 function playCheck(back){
- modal('YouTube playback','<p>Try a video on this device. YouTube decides whether the player recognizes a Premium membership. HQ cannot read its sign-in or ad status. Connecting playlists from a phone does not change playback accounts.</p>'+
+ const onTV=root.classList.contains('tv');
+ modal('YouTube playback','<p>HQ can read your linked playlists. Only YouTube can tell whether this player recognizes Premium.</p>'+
+ (onTV?'':'<p><b>On the Surface</b> · Check that YouTube is signed in to your Premium account in the same browser profile. Blocking YouTube cookies can also cause ads.</p>')+
+ '<p><b>On a TV</b> · FIERCE TV uses an embedded player. Signing in to the TV’s YouTube app may only cover playback in that app. If ads continue, try the same song in the signed-in YouTube app.</p>'+
+ '<p class="sub">You can try a video below. This checks playback on this screen only.</p>'+
  '<iframe class="preview" title="YouTube playback test" allow="encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/'+catalog[1].id+'?playsinline=1" allowfullscreen></iframe>'+
  button('whyAds','Premium help on phone','ghost','phone'),back);
  click('whyAds',()=>companionPage('YouTube Premium help','https://support.google.com/youtube/answer/7437519',()=>playCheck(back)));
@@ -2935,7 +3019,7 @@ async function linkedPlaylist(id,signal){
  }
 }
 function musicId(code){return 'fhq-playlist-v1-'+code}
-function openImports(){choose(-1,'Playlists','',true,0)}
+function openImports(){choose(-1,'Playlists','','lyrics',0)}
 async function linkMusic(back,open=openImports){
  modal('Connect your phone','<div id="musicStatus" class="stack" role="status"><p>Making your private QR code…</p></div>',back);
  const box=$('musicStatus'),key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -3265,7 +3349,7 @@ const ownerYT=(()=>{
    const data=await phoneRead(access,'playlists','nextPageToken,items(id,snippet(title),contentDetails(itemCount))',{mine:'true',pageToken},signal);
    const rows=data.items.filter(x=>typeof x.id==='string'&&x.snippet?.title).slice(0,50).map(x=>({id:x.id,name:safeName(x.snippet.title,150),size:Number(x.contentDetails?.itemCount)||0}));
    return ()=>{
-    modal('My YouTube playlists','<div class="spread wrap"><small class="mint">Connected to YouTube</small>'+button('ownerSong','Find a song','ghost','music')+'</div>'+
+    modal('My YouTube playlists','<div class="spread wrap"><small class="mint">Playlists connected</small>'+button('ownerSong','Find a song','ghost','music')+'</div>'+
      '<p>Tap a playlist to use it in HQ. Guests only see tracks you choose to share.</p>'+
      (rows.length?rows.map((r,i)=>button('ownerList'+i,r.name+' · '+r.size,'track','library',r.size?'':'disabled')).join(''):'<p>No playlists on this YouTube channel yet. You can still search for a song.</p>')+
      (data.nextPageToken?button('ownerNext','Next page','ghost'):'')+(pageToken?button('ownerFirst','First page','ghost'):'')+
