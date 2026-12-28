@@ -3057,7 +3057,7 @@ function watchBoard(f,previous){
 
 // The phone sends a query or request to the paired host. Credentials stay in HQ.
 function guestPicker(c,form,offline){
- let ready=false,closed=false,singing=true,searchable=false,waiting=false;
+ let autoQueue=false,ready=false,closed=false,singing=true,searchable=false,waiting=false;
  let formats=false,ideas=false,format='lyrics',lastSearch=0,delayTimer;
  let pool=[],services=[],hits=null,picked=null,seq=0,active=0,searchTimer,ackTimer;
  const note=message=>txt('guestNote',message);
@@ -3112,7 +3112,7 @@ function guestPicker(c,form,offline){
  function pick(item){
   if(waiting||closed)return;
   cancel();picked=item;render();
-  note(item.id?'Send this version to HQ.':'Your host will choose the video.');
+  note(autoQueue?'HQ automatically queues official recordings with matching timed lyrics.':item.id?'Send this version to HQ.':'Your host will choose the video.');
   if(!$('nick').value.trim())$('nick').focus();
   else $('submitPick').focus()
  }
@@ -3125,7 +3125,7 @@ function guestPicker(c,form,offline){
   if(waiting||closed||!singing||picked||!searchable||active)return;
   const q=clean($('guestQuery').value).slice(0,80);
   if(!q){note('Enter a song or artist.');$('guestQuery').focus();return}
-  $('guestQuery').blur();note('Your host will review your pick.');
+  $('guestQuery').blur();note(singing&&autoQueue?'Official recordings with matching timed lyrics join the queue automatically.':'Your host will review your pick.');
   const n=active=++seq;
   $('guestFind').disabled=true;showRows();
   function request(){
@@ -3156,7 +3156,7 @@ function guestPicker(c,form,offline){
  }
  function mode(song){
   if(waiting||closed||singing===song)return;
-  cancel();singing=song;render();note('Your host will review your pick.')
+  cancel();singing=song;render();note(singing&&autoQueue?'Official recordings with matching timed lyrics join the queue automatically.':'Your host will review your pick.')
  }
  function submit(){
   if(waiting||closed)return;
@@ -3183,7 +3183,7 @@ function guestPicker(c,form,offline){
    else $('suggestTitle').value=''
   }
   render();
-  const response={sent:'Sent to HQ! Your host will review your pick.',wait:'Give it a few seconds before sending again.',duplicate:'HQ already has that request.',full:'The request list is full. Try again later.'};
+  const response={sent:m?.queued?'Added to the song queue!':'Sent to HQ! Your host will review your pick.',unmatched:'No verified recording with timed lyrics. Try a different title and artist.',wait:'Give it a few seconds before sending again.',duplicate:'HQ already has that request.',full:'The request list is full. Try again later.'};
   note(Object.prototype.hasOwnProperty.call(response,m?.result)?response[m.result]:'Check your name and pick, then try again.');
   $('guestNote').scrollIntoView?.({block:'nearest'})
  }
@@ -3214,6 +3214,7 @@ function guestPicker(c,form,offline){
  }
  function menu(m){
   if(closed||!m||!Array.isArray(m.keys))return;
+  autoQueue=m.autoQueue===true;
   if(!ready)start();
   const prev=$('service')?.value;
   services=choices(m.keys);pool=list(m.songs,40);
