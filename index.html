@@ -3131,14 +3131,23 @@ function guestPicker(c,form,offline){
   function request(){
    if(closed||active!==n)return;
    lastSearch=Date.now();
-   searchTimer=setTimeout(()=>{
-    if(closed||active!==n)return;
-    cancel();hits=null;showRows('Search timed out. Try again or request by title.')
-   },21000);
+   watch(n);
    if(!send(c,{type:'find',seq:n,q,format}))offline()
   }
   const delay=lastSearch+2700-Date.now();
   if(delay>0)delayTimer=setTimeout(request,delay);else request()
+ }
+ function watch(n){
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{
+   if(closed||active!==n)return;
+   cancel();hits=null;showRows('Search timed out. Try again or request by title.')
+  },21000)
+ }
+ function pending(m){
+  if(!active||active!==m.seq||closed)return;
+  watch(active);
+  $('guestRows').innerHTML='<p class="gWorking" role="status">HQ is checking your search. Your place is saved.</p>'
  }
  function changeFormat(key){
   if(key===format||waiting||closed||!searchable||!formats||picked||!singing)return;
@@ -3172,7 +3181,7 @@ function guestPicker(c,form,offline){
   else if(singing&&formats)request.format=format;
   waiting=true;form.inert=true;$('submitPick').disabled=true;
   $('submitPick').textContent='Sending…';note('Sending to HQ…');
-  ackTimer=setTimeout(()=>{if(!closed&&waiting)offline()},10000);
+  ackTimer=setTimeout(()=>{if(!closed&&waiting)offline()},27000);
   if(!send(c,request))offline()
  }
  function answer(m){
@@ -3183,7 +3192,7 @@ function guestPicker(c,form,offline){
    else $('suggestTitle').value=''
   }
   render();
-  const response={sent:m?.queued?'Added to the song queue!':'Sent to HQ! Your host will review your pick.',unmatched:'No verified recording with timed lyrics. Try a different title and artist.',wait:'Give it a few seconds before sending again.',duplicate:'HQ already has that request.',full:'The request list is full. Try again later.'};
+  const response={sent:m?.queued?'Added to the song queue!':'Sent to HQ! Your host will review your pick.',unmatched:'No verified recording with timed lyrics. Try a different title and artist.',busy:'HQ is busy. Try again in a moment.',wait:'Give it a few seconds before sending again.',duplicate:'HQ already has that request.',full:'The request list is full. Try again later.'};
   note(Object.prototype.hasOwnProperty.call(response,m?.result)?response[m.result]:'Check your name and pick, then try again.');
   $('guestNote').scrollIntoView?.({block:'nearest'})
  }
@@ -3230,7 +3239,20 @@ function guestPicker(c,form,offline){
   render()
  }
  function close(){closed=true;clearTimeout(delayTimer);clearTimeout(searchTimer);clearTimeout(ackTimer)}
- return {menu,answer,results,close}
+ function checking(){
+  if(!waiting||closed)return;
+  clearTimeout(ackTimer);
+  note('HQ is checking your request. No need to send it again.');
+  ackTimer=setTimeout(()=>{if(!closed&&waiting)offline()},27000)
+ }
+ function suspend(){
+  const unconfirmed=waiting;
+  clearTimeout(ackTimer);cancel();waiting=false;hits=null;
+  if(picked?.id)picked=null;
+  if(ready){$('submitPick').disabled=false;render()}
+  return unconfirmed
+ }
+ return {menu,answer,results,close,pending,suspend,checking}
 }
 
 // One invitation per session, on a separate peer with a single inbound action.
@@ -3415,35 +3437,89 @@ async function guestInit(key){
  root.className='guest';
  root.innerHTML='<header>'+brand('TV')+'<small>Guest</small></header><section class="card stack"><h1>Make a request</h1><p id="guestNote" role="status">Connecting to the host…</p><div id="guestForm" class="stack" hidden></div>'+button('guestRetry','Reconnect','ghost',null,'hidden')+'</section>';
  const retry=$('guestRetry'),form=$('guestForm');
- click('guestRetry',()=>location.reload());
- let peer,live=false,done=false,timeout;
- const picker=guestPicker(cProxy(),form,offline);
- let liveChannel;
- function cProxy(){return {get open(){return !!liveChannel?.open},send:m=>liveChannel.send(m)}}
- function offline(){
-  if(done)return;
-  done=true;clearTimeout(timeout);picker.close();form.hidden=true;retry.hidden=false;
-  txt('guestNote','Can’t reach HQ. Check your connection or ask the host for a new QR code.');
-  try{peer?.destroy()}catch{}
+ let liveChannel,peer,timer,pulse,hello,tries=0,serial=0,last=0,live=false,finished=false,uncertain=false;
+ const picker=guestPicker({get open(){return !!liveChannel?.open},send:m=>liveChannel.send(m)},form,()=>lost(serial));
+ function reset(){
+  serial++;live=false;clearTimeout(timer);clearTimeout(hello);clearInterval(pulse);
+  const old=peer;peer=null;liveChannel=null;
+  try{old?.destroy()}catch{}
  }
- timeout=setTimeout(offline,22000);
- try{
-  await peerLibrary();if(done)return;
-  peer=new Peer();peer.on('error',offline);
-  peer.on('open',()=>{
-   if(live||done)return;
-   const c=liveChannel=peer.connect('fierce-watch-'+key,{reliable:true,serialization:'json'});
-   if(!c)return offline();
-   c.on('close',offline);c.on('error',offline);
-   c.on('data',m=>{
-    if(done)return;
-    if(m?.type==='closed')return offline();
-    if(m?.type==='menu'&&Array.isArray(m.keys)){clearTimeout(timeout);live=true;picker.menu(m)}
-    if(m?.type==='found'&&live)picker.results(m);
-    if(m?.type==='answer'&&live)picker.answer(m)
+ function lost(id,reason){
+  if(id!==serial||finished)return;
+  reset();form.inert=true;
+  uncertain=picker.suspend()||uncertain;
+  if(!reason&&tries<4){
+   txt('guestNote','Reconnecting to HQ. Your name and search are saved.');
+   timer=setTimeout(connect,Math.min(5000,600*2**tries++));return
+  }
+  retry.hidden=false;
+  txt('guestNote',reason||'Could not reach HQ. Check Wi-Fi and reconnect using this same code.')
+ }
+ function test(){
+  if(!live)return;
+  if(!liveChannel?.open||!send(liveChannel,{type:'ping'}))return lost(serial);
+  clearTimeout(hello);const id=serial;
+  hello=setTimeout(()=>{if(id===serial&&Date.now()-last>=18000)lost(id)},8500)
+ }
+ async function connect(){
+  if(finished)return;
+  reset();const id=serial;
+  retry.hidden=true;form.inert=true;
+  timer=setTimeout(()=>lost(id),20000);
+  try{
+   await peerLibrary();if(id!==serial)return;
+   // Phones share a destination, never an endpoint identity.
+   const guest='hq-guest-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+   const p=peer=new Peer(guest);
+   p.on('error',()=>{if(id===serial&&(!live||!liveChannel?.open))lost(id)});
+   p.on('disconnected',()=>{if(id===serial&&!live&&!liveChannel?.open)lost(id)});
+   p.on('open',()=>{
+    if(id!==serial||liveChannel)return;
+    clearTimeout(timer);
+    timer=setTimeout(()=>lost(id),9000);
+    const c=liveChannel=p.connect('fierce-watch-'+key,{reliable:true,serialization:'json'});
+    if(!c)return lost(id);
+    c.on('close',()=>lost(id));c.on('error',()=>lost(id));
+    c.on('open',()=>{
+     if(id!==serial||live)return;
+     clearTimeout(timer);timer=setTimeout(()=>lost(id),7000);
+     const ask=()=>{
+      if(id!==serial||live)return;
+      send(c,{type:'hello'});hello=setTimeout(ask,1800)
+     };
+     hello=setTimeout(ask,900)
+    });
+    c.on('data',m=>{
+     if(id!==serial)return;
+     last=Date.now();
+     if(m?.type==='closed'||m?.type==='full'){
+      const msg=m.type==='full'?'HQ has 40 phones connected. Reconnect when a spot opens.':'The host closed requests. Reconnect when they reopen.';
+      lost(id,msg);form.hidden=true;return
+     }
+     if(m?.type==='menu'&&Array.isArray(m.keys)){
+      clearTimeout(timer);clearTimeout(hello);
+      const first=!live;
+      live=true;tries=0;form.inert=false;form.hidden=false;picker.menu(m);
+      if(first){
+       txt('guestNote',uncertain?'Reconnected. Your last request was not confirmed. Check before sending again.':'Connected to HQ. No sign-in needed.');
+       uncertain=false;
+       if(m.heartbeat){pulse=setInterval(test,14000);send(c,{type:'ping'})}
+      }
+     }
+     if(!live)return;
+     if(m?.type==='checking')picker.checking();
+     if(m?.type==='pending')picker.pending(m);
+     if(m?.type==='found')picker.results(m);
+     if(m?.type==='answer')picker.answer(m)
+    })
    })
-  })
- }catch{offline()}
+  }catch{lost(id)}
+ }
+ const resume=()=>{if(!document.hidden&&live&&Date.now()-last>15000&&pulse)test()};
+ document.addEventListener('visibilitychange',resume);window.addEventListener('online',resume);
+ window.addEventListener('pagehide',e=>{if(!e.persisted){finished=true;picker.close();reset()}});
+ click('guestRetry',()=>{tries=0;txt('guestNote','Connecting to HQ.');connect()});
+ await connect()
 }
 
 // Opening a room starts pairing. Only HQ can confirm the code.
